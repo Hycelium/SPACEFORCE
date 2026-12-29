@@ -1,5 +1,5 @@
 import { generateGame } from './galaxy'
-import { rebalanceSliders } from './colony'
+import { autoReserveEco, rebalanceSliders } from './colony'
 import { orderFleet, recallFleet, redirectFleet } from './fleet'
 import { acceptColonize, cloneState, endTurn, resumeAfterUi, resumeTurn, sanitizeLoadedGame } from './turn'
 import {
@@ -61,7 +61,10 @@ export function applyCommand(state: GameState, command: Command): GameState {
       return next
     case 'setSlider': {
       const colony = colonyAt(next, command.starId)
-      if (colony && colony.ownerId === next.playerId) rebalanceSliders(colony, command.slider, command.value)
+      if (colony && colony.ownerId === next.playerId && !colony.locks[command.slider]) {
+        rebalanceSliders(colony, command.slider, command.value)
+        if (command.slider !== 'eco') autoReserveEco(next, colony)
+      }
       return next
     }
     case 'toggleLock': {
@@ -140,6 +143,7 @@ export function applyCommand(state: GameState, command: Command): GameState {
       const amount = Math.max(0, Math.min(empire.treasury, Math.floor(command.amount)))
       empire.treasury -= amount
       colony.reserve += amount
+      autoReserveEco(next, colony)
       return next
     }
     case 'setTax': {
@@ -378,11 +382,23 @@ export function deserializeGame(raw: string): GameState | null {
     for (const colony of parsed.colonies ?? []) {
       colony.shieldPaid ??= 0
       colony.planetShield ??= 0
+      colony.baseProgress ??= 0
+      colony.factoryProgress ??= 0
+      colony.refitPaid ??= 0
+      colony.upgradePaid ??= 0
+      colony.atmoPaid ??= 0
+      colony.soilPaid ??= 0
       colony.relocStarId ??= null
       colony.reserve ??= 0
     }
     for (const empire of parsed.empires ?? []) {
       empire.intel ??= {}
+    }
+    for (const colony of parsed.colonies ?? []) {
+      const empire = parsed.empires.find((item) => item.id === colony.ownerId)
+      if (!empire) continue
+      colony.factoryControls ??= 0
+      colony.baseFit ??= 0
     }
     const extra = parsed as GameState & Record<string, unknown>
     delete extra.zoom

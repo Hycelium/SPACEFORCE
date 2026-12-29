@@ -27,6 +27,7 @@ export type Planet = {
   baseMaxPop: number
   special: SpecialId
   fertile: boolean
+  gaia?: boolean
 }
 
 export type Star = {
@@ -52,6 +53,20 @@ export type Colony = {
   bases: number
   planetShield: number
   shieldPaid: number
+  /** Unspent Def BCs toward the next missile base. */
+  baseProgress: number
+  /** Unspent Ind BCs toward the next factory. */
+  factoryProgress: number
+  /** Robotic-control level the colony's factories are fitted for. */
+  factoryControls: number
+  /** BCs paid toward the current factory refit. */
+  refitPaid: number
+  /** Base-package cost the existing missile bases are fitted for. */
+  baseFit: number
+  /** BCs paid toward upgrading existing missile bases. */
+  upgradePaid: number
+  atmoPaid: number
+  soilPaid: number
   sliders: Record<SliderId, number>
   locks: Record<SliderId, boolean>
   buildDesignId: string
