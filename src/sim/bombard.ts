@@ -1,24 +1,29 @@
 import { WEAPON_BY_ID } from '../data'
-import { beamHitChance, collateralDamage, scaledDamage } from './combatMath'
+import { beamHitChance, orbitalBombLosses, scaledDamage } from './combatMath'
 import { noteBombardment } from './diplomacy'
 import { colonyAt, empireById } from './query'
 import { Rng } from './rng'
-import { baseHits, battleComputer, ecmLevel, shieldClass } from './techEffects'
-import type { GameState } from './types'
+import { battleComputer, ecmLevel } from './techEffects'
+import type { BombardReport, GameState } from './types'
 
-export type BombardReport = {
-  hits: number
-  popLost: number
-  factoriesLost: number
-  basesLost: number
-  destroyed: boolean
-  popBefore: number
-  popAfter: number
-  factoriesBefore: number
-  factoriesAfter: number
-  basesBefore: number
-  basesAfter: number
-  payloads: string[]
+export type { BombardReport }
+
+function combatShipsInOrbit(ships: Record<string, number>): number {
+  return Object.entries(ships).reduce((sum, [id, n]) => sum + (id === 'transport' ? 0 : n), 0)
+}
+
+/**
+ * 1oom runs tactical battle before `game_turn_bomb`. Missile bases count as a
+ * defending force, so the orbital bombard prompt is offered only after bases
+ * and defending warships are gone and the attacker still holds orbit.
+ */
+export function canOfferOrbitalBombardment(state: GameState, starId: string, attackerId: string): boolean {
+  const colony = colonyAt(state, starId)
+  if (!colony || colony.ownerId === attackerId) return false
+  if (colony.bases > 0) return false
+  const fleets = state.fleets.filter((fleet) => fleet.starId === starId)
+  if (fleets.some((fleet) => fleet.ownerId === colony.ownerId && combatShipsInOrbit(fleet.ships) > 0)) return false
+  return fleets.some((fleet) => fleet.ownerId === attackerId && combatShipsInOrbit(fleet.ships) > 0)
 }
 
 export function resolveBombardment(state: GameState, starId: string, attackerId: string): BombardReport {
@@ -39,13 +44,12 @@ export function resolveBombardment(state: GameState, starId: string, attackerId:
     payloads: [],
   }
   if (!colony || !attacker || colony.ownerId === attackerId) return report
+  if (!canOfferOrbitalBombardment(state, starId, attackerId)) return report
   const defenderId = colony.ownerId
   const defender = empireById(state, defenderId)
   const rng = new Rng(state.rngState)
-  const basesBefore = colony.bases
-  let basePool = colony.bases * (defender ? baseHits(defender) : 50)
   const payloadSet = new Set<string>()
-  const baseShield = defender ? shieldClass(defender) + colony.planetShield : colony.planetShield
+  const planetShield = colony.planetShield
   const baseDef = defender ? battleComputer(defender) + ecmLevel(defender) : 1
   const attack = battleComputer(attacker)
   for (const fleet of state.fleets) {
@@ -61,35 +65,33 @@ export function resolveBombardment(state: GameState, starId: string, attackerId:
         const volleys = weapon.kind === 'beam' ? 10 : weapon.ammo
         const shots = volleys * mount.count * weapon.volley * count
         for (let i = 0; i < shots; i += 1) {
-          const chance = beamHitChance(attack + weapon.tracking, weapon.kind === 'beam' ? baseDef : baseDef)
+          const chance = beamHitChance(attack + weapon.tracking, baseDef)
           const roll = rng.int(1, 100)
           const max = mount.heavy && weapon.allowHeavy ? weapon.heavyMax : weapon.max
           let dmg = scaledDamage(weapon.min, max, chance, roll)
           if (dmg <= 0) continue
-          dmg = Math.max(0, dmg - baseShield)
+          dmg = Math.max(0, dmg - planetShield)
           if (dmg <= 0) continue
           report.hits += dmg
-          if (basePool > 0) basePool = Math.max(0, basePool - dmg)
         }
       }
     }
   }
-  const hp = defender ? baseHits(defender) : 50
-  colony.bases = basePool <= 0 ? 0 : Math.ceil(basePool / hp)
-  report.basesLost = Math.max(0, basesBefore - colony.bases)
-  const collateral = collateralDamage(report.hits, basesBefore > 0)
-  report.popLost = Math.min(colony.pop, Math.floor(collateral.pop))
-  report.factoriesLost = Math.min(colony.factories, Math.floor(collateral.factories))
-  colony.pop -= report.popLost
-  colony.factories -= report.factoriesLost
+  const lost = orbitalBombLosses(report.hits, colony.pop, colony.factories, rng)
+  report.popLost = lost.popLost
+  report.factoriesLost = lost.factoriesLost
+  colony.pop = Math.max(0, colony.pop - report.popLost)
+  colony.factories = Math.max(0, colony.factories - report.factoriesLost)
   report.payloads = [...payloadSet]
   report.basesAfter = colony.bases
+  report.basesLost = 0
   if (colony.pop <= 0) {
     state.colonies = state.colonies.filter((item) => item.starId !== starId)
     report.destroyed = true
     report.popAfter = 0
     report.factoriesAfter = 0
     report.basesAfter = 0
+    report.basesLost = report.basesBefore
   } else {
     report.popAfter = colony.pop
     report.factoriesAfter = colony.factories
