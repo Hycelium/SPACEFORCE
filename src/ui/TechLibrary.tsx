@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { TECH_BY_ID, TECH_FIELDS, type TechDef } from '../data'
 import { playerEmpire, type GameState } from '../sim'
 import { TechDetailPanel } from './TechDetail'
-import { knownLibraryTechs, libraryMatches } from './techLibrary'
+import { knownLibraryTechs, libraryMatches } from './techLibraryData'
 
 export function TechLibrary({ state, onClose }: { state: GameState; onClose: () => void }) {
   const empire = playerEmpire(state)

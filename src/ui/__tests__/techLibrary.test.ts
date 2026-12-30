@@ -7,7 +7,7 @@ import {
   techEffectLineFor,
   type TechEffect,
 } from '../../data'
-import { knownLibraryTechs, libraryMatches } from '../techLibrary'
+import { knownLibraryTechs, libraryMatches } from '../techLibraryData'
 
 const EFFECT_KINDS: TechEffect['k'][] = [
   'computer',
