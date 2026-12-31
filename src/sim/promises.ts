@@ -1,4 +1,4 @@
-import { PLATFORM_BY_ID, PROMISE_GRACE, PROMISE_SHARE, type GoalKind } from '../data'
+import { PLATFORM_BY_ID, PROMISE_GRACE, PROMISE_PLATFORM_SCALE, PROMISE_SHARE, type GoalKind } from '../data'
 import { resolveColony } from './colony'
 import { applyPlatform, termLength, type Plan } from './platforms'
 import { empireById, starById } from './query'
@@ -71,13 +71,18 @@ export function promiseShare(support: number): number {
   return none + (full - none) * (support / 100)
 }
 
+/** Support share, stretched by platform, so soak keep rates stay near `TARGET_KEEP_RATE`. */
+export function promiseAsk(support: number, platform: Plan['platform']): number {
+  return promiseShare(support) * PROMISE_PLATFORM_SCALE[platform]
+}
+
 /** A platform with nothing left to grow, such as a full planet, promises research instead. */
 export function makeGoal(state: GameState, colony: Colony, plan: Plan, support: number, record = UNKNOWN): LeaderGoal | null {
   const kind = PLATFORM_BY_ID[plan.platform].goal
   if (!kind || !empireById(state, colony.ownerId) || !starById(state, colony.starId)?.planet) return null
   const after = forecastTerm(state, colony, plan, record)
   const start = { ...colony, leader: null }
-  const share = promiseShare(support)
+  const share = promiseAsk(support, plan.platform)
   const reach = (goal: GoalKind) => {
     const now = goalProgress(start, { kind: goal, target: 0 })
     return { now, gain: goalProgress(after, { kind: goal, target: 0 }) - now }

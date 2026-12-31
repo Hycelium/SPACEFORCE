@@ -208,12 +208,16 @@ empires follow the same rules.
 **Promises**
 - A candidate's target comes from a forecast of the term under the real colony rules, so pollution cleanup and
   upkeep are included. He promises a share of that forecast: less when support is high, more when it is low.
+  `PROMISE_SHARE` is 1.72 at 0 support and 0.89 at 100. Each platform then stretches that share
+  (`PROMISE_PLATFORM_SCALE`) so none is a trap or a free win.
 - When the platform has nothing left to grow (for example population on a full planet), he promises research.
 - There is no roll at the end of a term. A promise is kept or broken by what the planet did.
 - Number goals (population, factories, ships, missile bases, research) use a grace threshold of 80%
   (`PROMISE_GRACE`). Reaching 80% or more of the target counts as fully kept: full trust and Political Capital,
   with no unrest penalty. Below 80%, the existing penalty applies unchanged. Pass/fail goals, such as a specific
   tech or a specific ship, stay binary. Cards and the on-track check use the same rule.
+- Targets are tuned so election soak campaigns keep about 70% of promises (`TARGET_KEEP_RATE`). The 80% grace
+  stays unchanged; the targets themselves are higher than before that grace rule.
 
 **Player control during a term**
 - The player keeps manual control of every fleet and star order: moves, scouting, transports, relocation,

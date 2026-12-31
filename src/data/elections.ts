@@ -158,14 +158,30 @@ export const QUALITY_CURVE = { min: 1, alpha: 2.2, max: 10 } as const
 
 /**
  * Share of the forecast a candidate promises, at 0 and at 100 support. Higher support means an easier promise.
- * Most planets land close to the forecast, so candidates with less than about 50 support tend to overpromise.
+ * Tuned with `PROMISE_GRACE` so about `TARGET_KEEP_RATE` of number-goal promises are kept.
  */
-export const PROMISE_SHARE = { none: 1.35, full: 0.7 } as const
+export const PROMISE_SHARE = { none: 1.72, full: 0.89 } as const
+/**
+ * Per-platform stretch on that share, so no platform is a trap or a free win.
+ * 1 keeps the global share. Above 1 asks for more.
+ */
+export const PROMISE_PLATFORM_SCALE = {
+  industrialist: 1.05,
+  environmentalist: 1.03,
+  shipwright: 0.98,
+  scholar: 1.03,
+  warden: 1.16,
+  colonizer: 1,
+  caretaker: 1,
+} as const
 
 /**
  * Number goals count as fully kept at this share of the target. Pass/fail goals, once they exist, stay binary.
  */
 export const PROMISE_GRACE = 0.8
+
+/** Soak campaigns should keep about this share of promises. No platform should sit far from it. */
+export const TARGET_KEEP_RATE = 0.7
 
 /** Every leader adds this share of planet output per quality point above 1. */
 export const QUALITY_OUTPUT = 0.05
