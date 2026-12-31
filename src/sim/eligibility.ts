@@ -12,7 +12,7 @@ import {
 } from '../data'
 import { atWar } from './aiVote'
 import { colonizedHabitable, habitableStars, livingEmpires } from './council'
-import { dist, empireById, fuelRange, starById } from './query'
+import { dist, empireById, fuelRange, starById, visibleFleets } from './query'
 import type { Rng } from './rng'
 import type { Colony, Empire, GameState } from './types'
 
@@ -32,10 +32,12 @@ export function gameStage(turn: number): 'early' | 'mid' | 'late' {
   return 'early'
 }
 
+/** True when a fleet this colony's owner can see is at the star, headed there, or close enough to fly in. */
 export function planetThreatened(state: GameState, colony: Colony): boolean {
   const star = starById(state, colony.starId)
-  if (!star) return false
-  for (const fleet of state.fleets) {
+  const empire = empireById(state, colony.ownerId)
+  if (!star || !empire) return false
+  for (const fleet of visibleFleets(state, empire)) {
     if (fleet.ownerId === colony.ownerId) continue
     if (fleet.starId === colony.starId || fleet.destStarId === colony.starId) return true
     const owner = empireById(state, fleet.ownerId)

@@ -7,6 +7,7 @@ import {
   explored,
   fleetDestIntel,
   fleetVisibleTo,
+  planetThreatened,
   playerEmpire,
   scannerRange,
   snapshotStarIntel,
@@ -173,6 +174,34 @@ describe('MOO1 fog of war and scanner visibility', () => {
     expect(fleetDestIntel(state, player, aiFleet)).toBeNull()
     player.tech.known.push('relay')
     expect(fleetDestIntel(state, player, aiFleet)?.destStarId).toBe(aiFleet.destStarId)
+  })
+
+  it('does not treat a hidden enemy fleet as a threat to a planet', () => {
+    const state = fogGame(41)
+    const player = playerEmpire(state)
+    const home = state.colonies.find((colony) => colony.ownerId === player.id)!
+    const homeStar = starById(state, home.starId)!
+    const foe = state.empires.find((empire) => empire.id !== player.id)!
+    const foeFleet = state.fleets.find((fleet) => fleet.ownerId === foe.id)!
+    foeFleet.destStarId = homeStar.id
+    foeFleet.x = homeStar.x + scannerRange(player) + 8
+    foeFleet.y = homeStar.y
+    expect(fleetVisibleTo(state, player, foeFleet)).toBe(false)
+    expect(planetThreatened(state, home)).toBe(false)
+    foeFleet.x = homeStar.x + 1
+    expect(fleetVisibleTo(state, player, foeFleet)).toBe(true)
+    expect(planetThreatened(state, home)).toBe(true)
+    const aiHome = aiHomes(state)[0]!
+    const aiStar = starById(state, aiHome.starId)!
+    const playerFleet = state.fleets.find((fleet) => fleet.ownerId === player.id)!
+    playerFleet.destStarId = aiStar.id
+    playerFleet.x = aiStar.x + scannerRange(foe) + 8
+    playerFleet.y = aiStar.y
+    expect(fleetVisibleTo(state, foe, playerFleet)).toBe(false)
+    expect(planetThreatened(state, aiHome)).toBe(false)
+    playerFleet.x = aiStar.x + 1
+    expect(fleetVisibleTo(state, foe, playerFleet)).toBe(true)
+    expect(planetThreatened(state, aiHome)).toBe(true)
   })
 
   it('does not leak AI colony ownership through applyCommand selectStar', () => {
