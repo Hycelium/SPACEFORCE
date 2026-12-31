@@ -162,6 +162,11 @@ export const QUALITY_CURVE = { min: 1, alpha: 2.2, max: 10 } as const
  */
 export const PROMISE_SHARE = { none: 1.35, full: 0.7 } as const
 
+/**
+ * Number goals count as fully kept at this share of the target. Pass/fail goals, once they exist, stay binary.
+ */
+export const PROMISE_GRACE = 0.8
+
 /** Every leader adds this share of planet output per quality point above 1. */
 export const QUALITY_OUTPUT = 0.05
 /** Leaders of this quality or more are outliers: about 1 candidate in 21 on the curve above. */

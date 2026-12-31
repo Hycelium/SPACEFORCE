@@ -3,6 +3,8 @@ import {
   capitalBlock,
   colonyAt,
   goalText,
+  isNumberGoal,
+  promiseNeed,
   leaderPower,
   legacyFor,
   nextTerms,
@@ -74,7 +76,7 @@ function CandidateCard({ candidate, index, block, onBack, onElect }: { candidate
         ))}
       </div>
       <p className="candidate-pitch">{platform.focus} <span className="muted">{platform.tradeoff}</span></p>
-      {candidate.goal ? <p className="candidate-goal">Promise: {goalText(candidate.goal)} <span className="muted">Support {candidate.support}</span></p> : null}
+      {candidate.goal ? <p className="candidate-goal">Promise: {goalText(candidate.goal)}{isNumberGoal(candidate.goal) ? <span className="muted"> · kept at {Math.ceil(promiseNeed(candidate.goal) - 1e-9)}</span> : null} <span className="muted">Support {candidate.support}</span></p> : null}
       {candidate.traits.map((id) => (
         <p key={id} className="candidate-trait"><b>{TRAIT_BY_ID[id].name}</b> {traitEffect(TRAIT_BY_ID[id])}</p>
       ))}
@@ -107,7 +109,7 @@ function ReelectStrip({ colony, trust, incumbent, block, onBack, onElect }: { co
         {colony.rebellionIn !== null
           ? <span className="bad">Revolt in {turnsText(colony.rebellionIn)} if he stays</span>
           : <span>Revolt risk <b className={risk > 0 ? 'bad' : undefined}>{risk}%</b></span>}
-        {incumbent.goal ? <span>Promise: {goalText(incumbent.goal)} <span className="muted">Support {incumbent.support}</span></span> : null}
+        {incumbent.goal ? <span>Promise: {goalText(incumbent.goal)}{isNumberGoal(incumbent.goal) ? <span className="muted"> · kept at {Math.ceil(promiseNeed(incumbent.goal) - 1e-9)}</span> : null} <span className="muted">Support {incumbent.support}</span></span> : null}
         {incumbent.doubleEdged ? <span className="bad">Double-edged sword</span> : null}
         <span>{legacy > 0 ? `Retiring leaves +${legacy}% output` : 'No legacy until he serves 2 terms'}</span>
       </div>

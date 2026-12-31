@@ -1,4 +1,4 @@
-import { PLATFORM_BY_ID, PROMISE_SHARE, type GoalKind } from '../data'
+import { PLATFORM_BY_ID, PROMISE_GRACE, PROMISE_SHARE, type GoalKind } from '../data'
 import { resolveColony } from './colony'
 import { applyPlatform, termLength, type Plan } from './platforms'
 import { empireById, starById } from './query'
@@ -11,6 +11,28 @@ export function goalProgress(colony: Colony, goal: LeaderGoal): number {
   if (goal.kind === 'bases') return colony.bases
   if (goal.kind === 'ships') return colony.leader?.shipsBuilt ?? 0
   return Math.floor(colony.leader?.researchDone ?? 0)
+}
+
+/** Number goals already in play. A later pass/fail goal would stay binary and skip the grace line. */
+const NUMBER_GOALS: readonly GoalKind[] = ['pop', 'factories', 'ships', 'bases', 'research']
+
+export function isNumberGoal(goal: LeaderGoal): boolean {
+  return NUMBER_GOALS.includes(goal.kind)
+}
+
+/** Progress that counts as keeping the promise. Number goals use the grace share; pass/fail goals need the full target. */
+export function promiseNeed(goal: LeaderGoal): number {
+  return isNumberGoal(goal) ? goal.target * PROMISE_GRACE : goal.target
+}
+
+/** True when the colony has reached the grace line, or the full target for a pass/fail goal. */
+export function promiseKept(colony: Colony, goal: LeaderGoal): boolean {
+  return goalProgress(colony, goal) + 1e-9 >= promiseNeed(goal)
+}
+
+/** Whether the sitting leader's promise is already kept under the same rule used at the end of the term. */
+export function promiseOnTrack(colony: Colony): boolean {
+  return Boolean(colony.leader?.goal && promiseKept(colony, colony.leader.goal))
 }
 
 export function goalText(goal: LeaderGoal): string {

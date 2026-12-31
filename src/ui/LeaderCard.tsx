@@ -1,5 +1,5 @@
 import { PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID } from '../data'
-import { goalProgress, goalText, isOutlier, SLIDER_IDS, type Colony, type Command, type GameState } from '../sim'
+import { goalProgress, goalText, isOutlier, promiseOnTrack, SLIDER_IDS, type Colony, type Command, type GameState } from '../sim'
 import { previewColonyReadout } from './colonyPreview'
 import { CapitalActions } from './CapitalActions'
 import { LeaderMeters } from './LeaderMeters'
@@ -45,6 +45,7 @@ export function LeaderCard({ state, colony, budget, dispatch }: { state: GameSta
           {leader.goal ? (
             <p className="leader-goal">
               Promise: {goalText(leader.goal)} <b>({goalProgress(colony, leader.goal)}/{leader.goal.target})</b>
+              {promiseOnTrack(colony) ? <span className="muted"> · kept</span> : null}
             </p>
           ) : (
             <p className="leader-goal">{platform.focus}</p>

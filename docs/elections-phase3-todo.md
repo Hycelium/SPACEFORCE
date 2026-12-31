@@ -60,6 +60,22 @@ The code, tests, help text and spec text are written. If `git log` has no "Phase
 - Never show it for rivals, including on the sabotage target screen (`src/ui/CampaignModals.tsx`).
 - Add one line to `src/ui/HelpOverlay.tsx`.
 
+### [ ] Piece 2a: race-matched leaders (after piece 2)
+- Candidates normally belong to the planet owner's race.
+- Use that race's portrait on the ballot card, Re-elect strip and leader card.
+- Stop rolling a different portrait for each candidate. One own-race face is no longer enough.
+- Tests: every ordinary candidate on a ballot matches the colony owner's race, and the portrait path matches that race.
+
+### [ ] Piece 2b: foreign leaders (after 2a)
+- Constant: `FOREIGN_LEADER_ODDS` in `src/data/elections.ts`, start at 1 in 20 candidates.
+- A foreign candidate comes from another race the player has already met, with that race's portrait.
+- A foreign leader brings that race's signature strength as a large bonus on the planet (for example a Lumen leader boosts research there).
+- Foreign leaders always show the double-edged marker.
+- Their loyalty is very low against spies from their own race only: that race's saboteurs strongly favor the planet and succeed more often there.
+- The bonus and the spy effect must respect `DEFENSE_CAP` and `OUTPUT_CAP`.
+- Computer empires follow the same rules. They only draw foreign leaders from races they have met.
+- Tests over many seeds: foreign leaders only come from met races, and their planet is hit more often by their own race's spies and not by others.
+
 ---
 
 ## Step (e): the planet shows its state

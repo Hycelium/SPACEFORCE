@@ -1,7 +1,7 @@
 import { CRIPPLE, TRUST, TRUST_LOSS, UNREST_MAX } from '../data'
 import { earnCapital } from './capital'
 import { enqueueNews } from './events'
-import { goalProgress, goalText } from './promises'
+import { goalText, promiseKept } from './promises'
 import { empireById, starById } from './query'
 import type { Rng } from './rng'
 import type { Colony, Empire, GameState, Outgoing } from './types'
@@ -10,7 +10,7 @@ import type { Colony, Empire, GameState, Outgoing } from './types'
 export function promiseResult(colony: Colony): Outgoing | null {
   const { leader } = colony
   if (!leader?.goal) return null
-  return { name: leader.name, goal: goalText(leader.goal), kept: goalProgress(colony, leader.goal) >= leader.goal.target, trust: 0, scar: 0, capital: 0 }
+  return { name: leader.name, goal: goalText(leader.goal), kept: promiseKept(colony, leader.goal), trust: 0, scar: 0, capital: 0 }
 }
 
 /** Most broken promises cost a point or two of trust; a few cost far more. */

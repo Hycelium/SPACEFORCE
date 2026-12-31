@@ -210,6 +210,10 @@ empires follow the same rules.
   upkeep are included. He promises a share of that forecast: less when support is high, more when it is low.
 - When the platform has nothing left to grow (for example population on a full planet), he promises research.
 - There is no roll at the end of a term. A promise is kept or broken by what the planet did.
+- Number goals (population, factories, ships, missile bases, research) use a grace threshold of 80%
+  (`PROMISE_GRACE`). Reaching 80% or more of the target counts as fully kept: full trust and Political Capital,
+  with no unrest penalty. Below 80%, the existing penalty applies unchanged. Pass/fail goals, such as a specific
+  tech or a specific ship, stay binary. Cards and the on-track check use the same rule.
 
 **Player control during a term**
 - The player keeps manual control of every fleet and star order: moves, scouting, transports, relocation,
@@ -261,6 +265,15 @@ empires follow the same rules.
 - e) On the player's own planets: fires and protest lights on the night side for unrest, brighter city lights for prosperity,
   the leader's banner in orbit, and a red blip for 3 turns after spies are caught or strike.
 - f) 1 candidate in 4 has a quirk, with its effect in plain words on the card.
+
+**Race-matched and foreign leaders (planned, after loyalty is shown)**
+- Candidates normally belong to the planet owner's race and use that race's portrait on the ballot card,
+  Re-elect strip and leader card.
+- Rarely (`FOREIGN_LEADER_ODDS`, start at 1 in 20), a candidate comes from another race the player has already met,
+  with that race's portrait. A foreign leader brings that race's signature strength as a large bonus on the planet
+  (for example a Lumen leader boosts research there). Foreign leaders always show the double-edged marker.
+- Their loyalty is very low against spies from their own race only: that race's saboteurs strongly favor the planet
+  and succeed more often there, while respecting `DEFENSE_CAP` and `OUTPUT_CAP`. Computer empires follow the same rules.
 
 ## Open design questions
 - Should ship designs auto-fit fuel tanks to remove the fuel chore?
