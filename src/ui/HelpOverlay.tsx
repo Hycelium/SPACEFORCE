@@ -18,7 +18,7 @@ const HELP: Record<string, { title: string; lines: string[] }> = {
       '+ / − zoom the galaxy map. Esc closes the current submenu, then the colony sidebar.',
       'A colony ship in orbit asks Build a new colony? YES plays the landing scene, then Colony Name. Game menu can turn the landing scene off.',
       'Ground invasions play the MOO1 landing and troop fight. Game menu can turn the invasion scene off and show only the result.',
-      'Game · Design · Fleet · Map · Races · Planets · Tech · Next Turn',
+      'Game · Design · Fleet · War Room · Map · Races · Planets · Tech · Next Turn',
       'Game menu Save writes a named slot. Load picks Autosave or a slot. Autosave updates each turn.',
       'Game menu and the Tech screen open the Tech Library of discovered technologies.',
     ],
@@ -26,6 +26,10 @@ const HELP: Record<string, { title: string; lines: string[] }> = {
   fleet: {
     title: 'Fleet Deployment',
     lines: ['Use « ‹ › » to choose how many ships to send. Click a ship name to inspect it in 3D.', 'Pick a destination star. ETA shows turns to arrival.', 'Accept launches the fleet. Cancel or Esc closes the panel.', 'Fleet opens a ship view: pick a design or fleet, then a class, to read its specs.'],
+  },
+  war: {
+    title: 'War Room',
+    lines: ['Fleet chores in one place. It is always optional and never holds up Next Turn.', 'Colony Targets appears when a colony ship is idle and a system is in range. Its button shows how many ships are waiting.', 'Send launches one colony ship and leaves its escorts behind. With several idle ships, each card uses the one that arrives soonest.', 'Sort by max pop, planet type, distance, or ETA. Unscouted systems come last and may have no planet.', 'Map selects the star on the Control map. OK, Esc, or a tap outside closes the War Room.'],
   },
   design: {
     title: 'Ship Design',

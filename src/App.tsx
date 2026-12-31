@@ -32,6 +32,7 @@ import {
   colonyAt,
   colonyNet,
   colonyRebelling,
+  colonyTargets,
   createGame,
   empireById,
   empireGross,
@@ -82,6 +83,7 @@ import { HelpOverlay } from './ui/HelpOverlay'
 import { ElectionModal } from './ui/ElectionModal'
 import { LeaderCard } from './ui/LeaderCard'
 import { environmentMark } from './ui/mapMarks'
+import { WarRoom } from './ui/WarRoom'
 import { SaveLoadScreen } from './ui/SaveLoadScreen'
 import { hasAnySave, migrateLegacySave, readLatestSave, writeAutosave } from './ui/saveSlots'
 import type { GalaxyHit } from './render/galaxyView'
@@ -90,7 +92,7 @@ const ColonyLanding = lazy(() => import('./ui/ColonyLanding').then((mod) => ({ d
 const InvasionCinema = lazy(() => import('./ui/InvasionCinema').then((mod) => ({ default: mod.InvasionCinema })))
 
 type Screen = 'menu' | 'setup' | 'game'
-type Overlay = null | 'game' | 'design' | 'fleet' | 'map' | 'races' | 'planets' | 'tech' | 'library' | 'planet' | 'save' | 'load' | 'reloc' | 'trans' | 'colonize'
+type Overlay = null | 'war' | 'game' | 'design' | 'fleet' | 'map' | 'races' | 'planets' | 'tech' | 'library' | 'planet' | 'save' | 'load' | 'reloc' | 'trans' | 'colonize'
 
 function helpScreenFor(opts: {
   screen: 'menu' | 'setup' | 'game'
@@ -101,7 +103,7 @@ function helpScreenFor(opts: {
   if (opts.combat) return 'combat'
   if (opts.screen !== 'game') return opts.screen
   if (opts.fleet) return 'fleet'
-  if (opts.overlay === 'design' || opts.overlay === 'tech' || opts.overlay === 'library' || opts.overlay === 'races') return opts.overlay
+  if (opts.overlay === 'design' || opts.overlay === 'tech' || opts.overlay === 'library' || opts.overlay === 'races' || opts.overlay === 'war') return opts.overlay
   return 'game'
 }
 
@@ -517,6 +519,9 @@ export default function App() {
   const viewedColony = viewedStar ? colonyAt(state, viewedStar.id) : undefined
   const viewedFriendly = viewedColony && viewedColony.ownerId === player.id ? viewedColony : null
 
+  const warRoom = colonyTargets(state)
+  const shipsToSend = warRoom.targets.some((target) => target.incoming === null) ? warRoom.idleShips : 0
+
   const closeSidebar = () => {
     playSfx('click')
     setSelectedFleetId(null)
@@ -629,12 +634,16 @@ export default function App() {
           ['game', 'Game'],
           ['design', 'Design'],
           ['fleet', 'Fleet'],
+          ['war', 'War Room'],
           ['map', 'Map'],
           ['races', 'Races'],
           ['planets', 'Planets'],
           ['tech', 'Tech'],
         ] as const).map(([id, label]) => (
-          <button key={id} className="btn bar" onClick={() => { playSfx('click'); setOverlay(id) }}>{label}</button>
+          <button key={id} className="btn bar" onClick={() => { playSfx('click'); setOverlay(id) }}>
+            {label}
+            {id === 'war' && shipsToSend > 0 ? <span className="bar-badge" aria-label={`${shipsToSend} idle colony ships`}>{shipsToSend}</span> : null}
+          </button>
         ))}
         <button
           className="btn bar primary"
@@ -819,6 +828,7 @@ export default function App() {
           }}
         />
       )}
+      {overlay === 'war' && <WarRoom state={state} dispatch={dispatch} onClose={() => setOverlay(null)} />}
       {overlay === 'map' && (
         <Modal title="Galaxy Map" onClose={() => setOverlay(null)} wide>
           <div className="row">

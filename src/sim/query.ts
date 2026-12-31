@@ -313,7 +313,7 @@ export function canColonize(empire: Empire, star: Star): boolean {
 }
 
 /** Hostile-planet rating of a colony ship: -1 settles ordinary planets only. Null when it is not a colony ship. */
-function colonyReach(empire: Empire, designId: string): number | null {
+export function colonyReach(empire: Empire, designId: string): number | null {
   const base = empire.designs.find((item) => item.id === designId)?.specials.find((special) => special.startsWith('colony-'))
   if (base) return HOSTILE_ORDER.indexOf(base.replace('colony-', ''))
   return designId === 'colony' ? -1 : null

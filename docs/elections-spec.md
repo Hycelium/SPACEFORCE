@@ -153,8 +153,33 @@ Phase 1 decisions (approved Dec 30):
 - Computer empires lost their emergency slider overrides and rely on their leaders like the player does.
 - Candidate names, titles and bios are flavor only (`src/data/candidateFlavor.ts`).
 
-### Phase 2: Home Council
-- [ ] Council screen on the home planet for colonize / explore / war / research direction.
+### Phase 2: War Room + Home Council
+**War Room:** a screen the player can open every turn. It is never forced and never blocks Next Turn.
+It batches fleet chores: one-click transports, all colony targets side by side, and auto-scouting;
+later population moves, ground invasions and military fleet management.
+
+**First War Room tool: Colony Targets.** Appears when a colony ship is idle and at least one
+colonizable planet is in range. Shows those planets as side-by-side cards with maximum population,
+planet type, distance and ETA in turns, and scouted vs unscouted. Cards can be sorted.
+One click sends the ship with the existing `sendFleet` command.
+
+**Home Council:** event-driven decisions that pop up inside the War Room only when something happens.
+
+- [x] War Room screen (`src/ui/WarRoom.tsx`), with a count of waiting colony ships on its button.
+- [x] Colony Targets (`src/sim/warRoom.ts`).
+- [ ] One-click transports.
+- [ ] Auto-scouting.
+- [ ] Home Council events for colonize / explore / war / research direction.
+- [ ] Later: population moves, ground invasions, military fleet management.
+
+Colony Targets decisions (approved Dec 30):
+- Every unscouted system in range gets a card, even an empty one, because hiding the empty ones would
+  give them away. It shows "?" for what is unknown, says "Unscouted: may have no planet", and always
+  sorts last.
+- With several idle colony ships, each card uses the one that arrives soonest and names where it leaves from.
+- Send launches only the colony ship. Its escorts stay behind.
+- A planet a colony ship is already heading to keeps its card, marked "Ship on the way", with no Send button.
+- A planet counts as colonizable only if the ship itself carries a colony base that suits it.
 
 ### Phase 3: fun layer
 - [ ] Power-law outlier leaders, unrest, telegraphed rebellion, legacy bonus.

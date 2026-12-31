@@ -9,7 +9,7 @@ Audit date: 28 Dec 2026. Baseline: `main` at `5041cec`. Viewports: 1280×800 and
 | Title / New Game | Pass | Galaxy sizes, five difficulties, opponents scaled by galaxy size (Huge 1–9), 10 races, banner colors, Continue/Load/New Game. |
 | Control / colony panel | Fixed | Five sliders, locks, build selector, TRANS, RELOC already wired. Added Factories/Max, Shield, RESERVE pump. Slider values no longer clip. |
 | Fleet deployment | Fixed | Counts, range, ETA, Accept already worked. In-transit fleets can now be selected, recalled, or redirected. |
-| Bottom bar | Pass | Game, Design, Fleet, Map, Planets, Races, Tech, Next Turn. |
+| Bottom bar | Pass | Game, Design, Fleet, War Room (Elections fork), Map, Planets, Races, Tech, Next Turn. |
 | Game menu | Fixed | Save/Load, Music/SFX, Fullscreen, F1 already worked. Added Continue and Quit to Title. |
 | Ship Design | Pass | 6 slots, Scrap blocked on last design, core systems, 4 weapons, 3 specials, cost/space, Clear/Cancel/Build, 3D preview. |
 | Fleet screen | Fixed | Added empire totals by design, destination names, Specs/Design jump. |

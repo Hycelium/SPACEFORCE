@@ -494,7 +494,7 @@ button { cursor: pointer; }
 }
 .bottom-bar {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
+  grid-template-columns: repeat(9, 1fr);
   gap: 0.25rem;
   padding: 0.3rem;
   background: #0a101c;
@@ -502,6 +502,54 @@ button { cursor: pointer; }
   z-index: 16;
 }
 .btn.bar { min-height: 36px; }
+.bar-badge {
+  display: inline-block;
+  min-width: 1.15rem;
+  margin-left: 0.3rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: var(--good);
+  color: #06120a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+}
+.modal.war-room { width: min(980px, calc(100% - 1rem)); }
+.target-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; margin: 0.4rem 0; }
+.target-bar h3 { margin: 0; font-size: 1rem; }
+.target-sorts { display: flex; gap: 0.25rem; margin-left: auto; }
+.target-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 0.5rem; }
+.target-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.45rem;
+  background: #0c1424;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+.target-card p, .target-card dl { margin: 0; }
+.target-card.unscouted { border-style: dashed; }
+.target-thumb {
+  display: grid;
+  place-items: center;
+  height: 84px;
+  border-radius: 6px;
+  background: #070b14 center / cover;
+  color: var(--muted);
+  font-size: 2rem;
+}
+.target-name { font-size: 1rem; overflow-wrap: anywhere; }
+.target-card dl { display: grid; grid-template-columns: auto 1fr; gap: 0.05rem 0.5rem; }
+.target-card dt { color: var(--muted); }
+.target-card dd { margin: 0; text-align: right; font-weight: 600; }
+.target-scouted, .target-incoming { color: var(--good); }
+.target-unscouted { color: var(--accent); }
+.target-rival { color: var(--bad); }
+.target-actions { display: grid; gap: 0.25rem; margin-top: auto; }
 .audio-row { display: grid; gap: 0.2rem; font-size: 0.9rem; }
 .colony-actions { display: grid; grid-template-columns: repeat(3, 1fr); }
 .help-list { margin: 0.4rem 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
@@ -1212,6 +1260,15 @@ button { cursor: pointer; }
   .candidate-plan b { font-size: 0.62rem; }
   .candidate-trait { font-size: 0.6rem; }
   .candidate-card .btn { min-height: 28px; }
+  .modal.war-room { width: calc(100% - 0.4rem); }
+  .bar-badge { min-width: 0.95rem; margin-left: 0.15rem; padding: 0 0.15rem; font-size: 0.62rem; line-height: 0.95rem; }
+  .target-bar { margin: 0.15rem 0; }
+  .target-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 0.25rem; }
+  .target-card { gap: 0.12rem; padding: 0.22rem; font-size: 0.68rem; line-height: 1.2; }
+  .target-thumb { height: 42px; font-size: 1.3rem; }
+  .target-name { font-size: 0.8rem; }
+  .target-actions { gap: 0.12rem; }
+  .target-sorts .btn, .target-card .btn { min-height: 28px; }
 }
 
 .colony-landing {
