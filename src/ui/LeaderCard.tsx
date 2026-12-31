@@ -1,5 +1,5 @@
 import { PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID } from '../data'
-import { goalProgress, goalText, isOutlier, promiseOnTrack, SLIDER_IDS, type Colony, type Command, type GameState } from '../sim'
+import { goalProgress, goalText, isOutlier, loyaltyBand, promiseOnTrack, SLIDER_IDS, type Colony, type Command, type GameState } from '../sim'
 import { previewColonyReadout } from './colonyPreview'
 import { CapitalActions } from './CapitalActions'
 import { LeaderMeters } from './LeaderMeters'
@@ -37,6 +37,7 @@ export function LeaderCard({ state, colony, budget, dispatch }: { state: GameSta
                 <i className="platform-chip" style={{ color: platform.color }}>{platform.name}</i>
                 <span data-testid="leader-vote">{leader.terms > 1 ? `Term ${leader.terms} · ` : ''}{voteText(state, colony)}</span>
               </span>
+              {colony.ownerId === state.playerId ? <span className="muted" data-testid="leader-loyalty">Loyalty {loyaltyBand(leader.loyalty)}</span> : null}
             </div>
           </div>
           <LeaderMeters colony={colony} leader={leader} />

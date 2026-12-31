@@ -55,7 +55,7 @@ The code, tests, help text and spec text are written. If `git log` has no "Phase
 - `rollInfiltrate`: add `theftShift` to the roll. Keep it slight.
 - Tests, over many seeds: disloyal planets are hit more often and harder; loyalty 50 matches today's average; same seed, same result.
 
-### [ ] Piece 2: show loyalty (UI only)
+### [x] Piece 2: show loyalty (UI only)
 - Low / Medium / High on the player's own leader card, ballot cards and Re-elect strip. Never show the number.
 - Never show it for rivals, including on the sabotage target screen (`src/ui/CampaignModals.tsx`).
 - Add one line to `src/ui/HelpOverlay.tsx`.

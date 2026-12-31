@@ -15,6 +15,7 @@ const HELP: Record<string, { title: string; lines: string[] }> = {
       'Re-elect keeps the sitting leader. A rare outlier adds more output every term he stays, but unrest climbs with it. Above 60 unrest the planet can revolt, with 3 turns of warning. Retire a leader after two or more terms and he leaves a permanent output bonus.',
       'Trust (bottom bar) rises when leaders keep promises and falls when they break them. A number goal counts as kept at 80% of the target. Low trust makes unrest climb faster. Candidates marked as a double-edged sword can permanently shrink the planet if they fail.',
       'Kept promises earn Political Capital, more for longer terms. On a ballot, spend it to back a candidate (an easier promise) or draw new candidates. Between votes, spend it on the leader card to calm unrest, call a snap vote, or overrule the leader.',
+      'Your leaders and candidates show loyalty as Low, Medium, or High. Low loyalty draws enemy saboteurs. Rival loyalty stays hidden.',
       'Planets lists your colonies. Click a row or View to open Planet View. Map jumps to that star. ‹ › cycle colonies.',
       'Select orbiting ships to open Fleet Deployment. Green lines are in range. Recall or redirect fleets in transit.',
       'Enter or Space advances Next Turn when no modal is open.',

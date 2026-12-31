@@ -7,6 +7,7 @@ import {
   promiseNeed,
   leaderPower,
   legacyFor,
+  loyaltyBand,
   nextTerms,
   plannedAllocation,
   playerEmpire,
@@ -66,6 +67,7 @@ function CandidateCard({ candidate, index, block, onBack, onElect }: { candidate
         <span>{candidate.title}</span>
       </div>
       <p className="candidate-bio">{candidate.bio}</p>
+      <p className="candidate-loyalty muted" data-testid={`loyalty-${index}`}>Loyalty {loyaltyBand(candidate.loyalty)}</p>
       <div className="candidate-plan" aria-label="Planned spending">
         {SLIDER_IDS.map((id) => (
           <span key={id}>
@@ -102,6 +104,7 @@ function ReelectStrip({ colony, trust, incumbent, block, onBack, onElect }: { co
       <div className="reelect-id">
         <b>{incumbent.name}</b>
         <span>{PLATFORM_BY_ID[incumbent.platform].name}, {served === 1 ? '1 term' : `${served} terms`} served</span>
+        <span className="muted" data-testid="reelect-loyalty">Loyalty {loyaltyBand(incumbent.loyalty)}</span>
       </div>
       <div className="reelect-facts">
         <span>Power <b className="good">{timesText(leaderPower(leader))} → {timesText(leaderPower({ quality: leader.quality, terms: nextTerms(colony) }))}</b></span>
