@@ -158,9 +158,9 @@ export const QUALITY_CURVE = { min: 1, alpha: 2.2, max: 10 } as const
 
 /**
  * Share of the forecast a candidate promises, at 0 and at 100 support. Higher support means an easier promise.
- * Computer empires usually reach 80-95% of the forecast, because their fleet upkeep keeps growing.
+ * Most planets land close to the forecast, so candidates with less than about 50 support tend to overpromise.
  */
-export const PROMISE_SHARE = { none: 1.2, full: 0.65 } as const
+export const PROMISE_SHARE = { none: 1.35, full: 0.7 } as const
 
 /** Every leader adds this share of planet output per quality point above 1. */
 export const QUALITY_OUTPUT = 0.05
@@ -181,6 +181,20 @@ export const REVOLT_RISK = { from: 60, extraTerms: 3 } as const
 export const REVOLT_WARNING_TURNS = 3
 /** A new leader keeps this share of the planet's unrest. */
 export const UNREST_KEPT_BY_NEW_LEADER = 0.5
+
+/** Empire-wide trust in its leaders, 0-100. */
+export const TRUST = { start: 50, max: 100, kept: 2 } as const
+/** Trust lost by a broken promise, and unrest gained: 5 or more about 9% of the time, 10 or more about 3%. */
+export const TRUST_LOSS = { min: 1, alpha: 1.5, max: 25 } as const
+/** Outlier unrest rises this many times as fast at no trust and at full trust. It is normal at 50. */
+export const TRUST_UNREST = { none: 1.5, full: 0.5 } as const
+
+/** Chance that a candidate is double-edged. Only they can cripple a planet. */
+export const DOUBLE_EDGED_ODDS = 0.1
+/** Chance that a double-edged leader's broken promise cripples the planet, and the share of maximum population lost. */
+export const CRIPPLE = { chance: 0.25, maxPopLoss: 0.15, minMaxPop: 5 } as const
+/** How much computer empires like a double-edged candidate compared with an ordinary one. */
+export const AI_DOUBLE_EDGED_APPEAL = 0.9
 
 /** Permanent output bonus a leader leaves when he retires at an election. */
 export const LEGACY = { perTerm: 0.03, minTerms: 2, leaderMax: 0.1, planetMax: 0.3 } as const

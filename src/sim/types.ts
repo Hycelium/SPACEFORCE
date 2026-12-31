@@ -31,6 +31,8 @@ export type Planet = {
   special: SpecialId
   fertile: boolean
   gaia?: boolean
+  /** Maximum population lost for good to failed double-edged leaders. */
+  scar?: number
 }
 
 export type Star = {
@@ -63,6 +65,8 @@ export type Candidate = {
   loyalty: number
   /** Hidden on the ballot. Drives the leader's output bonus. */
   quality: number
+  /** Shown on the ballot. A broken promise can cripple the planet. */
+  doubleEdged: boolean
   goal: LeaderGoal | null
 }
 
@@ -75,13 +79,16 @@ export type Leader = Candidate & {
   termTurns: number
 }
 
+/** How the last term ended: `trust` is the change in empire trust, `scar` the maximum population lost for good. */
+export type Outgoing = { name: string; goal: string; kept: boolean; trust: number; scar: number }
+
 export type Election = {
   starId: string
   home: boolean
   candidates: Candidate[]
   /** The sitting leader standing for another term. Null after a caretaker. */
   incumbent: Candidate | null
-  outgoing: { name: string; goal: string; kept: boolean } | null
+  outgoing: Outgoing | null
 }
 
 export type Colony = {
@@ -171,6 +178,10 @@ export type Empire = {
   personality: Personality
   objective: Objective
   securityPct: number
+  /** 0-100. Kept promises raise it, broken ones lower it. Low trust makes unrest rise faster. */
+  trust: number
+  /** Promises kept and broken over the campaign. */
+  promises: { kept: number; broken: number }
   /** Turns until the next classic AI redesign cycle (1oom ai_p2_countdown). */
   aiDesignCountdown?: number
   /** Fingerprint of ship-design tech; AI redesigns when this changes. */

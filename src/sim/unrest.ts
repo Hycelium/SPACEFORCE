@@ -1,4 +1,4 @@
-import { REVOLT_RISK, REVOLT_WARNING_TURNS, UNREST_MAX, UNREST_PER_EXTRA_TERM } from '../data'
+import { REVOLT_RISK, REVOLT_WARNING_TURNS, TRUST, TRUST_UNREST, UNREST_MAX, UNREST_PER_EXTRA_TERM } from '../data'
 import { seatCaretaker } from './elections'
 import { enqueueNews } from './events'
 import { isOutlier } from './leaderPower'
@@ -9,11 +9,16 @@ import type { Colony, GameState, Leader } from './types'
 
 type Track = Pick<Leader, 'quality' | 'terms'>
 
+/** Low trust makes a leader's unrest rise faster, high trust slower. */
+export function trustFactor(trust: number): number {
+  return TRUST_UNREST.none + (TRUST_UNREST.full - TRUST_UNREST.none) * (trust / TRUST.max)
+}
+
 /** Unrest an outlier adds over his current term. His first term is free. */
-export function termUnrest(leader: Track): number {
+export function termUnrest(leader: Track, trust: number = TRUST.start): number {
   const extra = leader.terms - 1
   if (extra < 1 || !isOutlier(leader)) return 0
-  return UNREST_PER_EXTRA_TERM.first + UNREST_PER_EXTRA_TERM.step * (extra - 1)
+  return (UNREST_PER_EXTRA_TERM.first + UNREST_PER_EXTRA_TERM.step * (extra - 1)) * trustFactor(trust)
 }
 
 /** Chance this turn that the crowd turns and the countdown starts. Short terms carry more risk per turn, so every term counts the same. */
@@ -25,12 +30,12 @@ export function revoltRisk(unrest: number, leader: Track & Pick<Leader, 'termTur
 }
 
 /** What one more term with the sitting leader looks like: unrest at the end, and the chance of a revolt warning on the way. */
-export function reelectionOutlook(colony: Colony): { unrest: number; risk: number } {
+export function reelectionOutlook(colony: Colony, trust: number): { unrest: number; risk: number } {
   const leader = { quality: colony.leader?.quality ?? 1, terms: (colony.leader?.terms ?? 0) + 1, termTurns: termLength(colony.pop) }
   let unrest = colony.unrest
   let calm = colony.rebellionIn === null ? 1 : 0
   for (let turn = 0; turn < leader.termTurns; turn += 1) {
-    unrest = Math.min(UNREST_MAX, unrest + termUnrest(leader) / leader.termTurns)
+    unrest = Math.min(UNREST_MAX, unrest + termUnrest(leader, trust) / leader.termTurns)
     calm *= 1 - revoltRisk(unrest, leader)
   }
   return { unrest, risk: 1 - calm }
@@ -54,12 +59,13 @@ function overthrow(state: GameState, colony: Colony, rng: Rng): void {
 export function tickUnrest(state: GameState, rng: Rng): void {
   for (const colony of state.colonies) {
     const leader = colony.leader
-    if (!leader || !empireById(state, colony.ownerId)) continue
+    const empire = empireById(state, colony.ownerId)
+    if (!leader || !empire) continue
     if (colonyRebelling(colony)) {
       colony.rebellionIn = null
       continue
     }
-    colony.unrest = Math.min(UNREST_MAX, colony.unrest + termUnrest(leader) / leader.termTurns)
+    colony.unrest = Math.min(UNREST_MAX, colony.unrest + termUnrest(leader, empire.trust) / leader.termTurns)
     if (colony.rebellionIn !== null) {
       colony.rebellionIn -= 1
       if (colony.rebellionIn <= 0) overthrow(state, colony, rng)

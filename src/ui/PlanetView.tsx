@@ -107,7 +107,7 @@ export function PlanetView({
           {owned && colony ? (
             <>
               <div className="planet-view-stats">
-                <span>Population {colony.pop} / {star.planet.maxPop}</span>
+                <span>Population {colony.pop} / {star.planet.maxPop}{star.planet.scar ? ` (−${star.planet.scar} for good)` : ''}</span>
                 <span>Factories {colony.factories} / {maxFactories(colony, star, player)}</span>
                 <span>Missile Bases {colony.bases}</span>
                 <span>Planetary Shield {colony.planetShield > 0 ? `Class ${colony.planetShield}` : 'none'}</span>

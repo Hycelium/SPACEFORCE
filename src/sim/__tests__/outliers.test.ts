@@ -107,7 +107,7 @@ describe('unrest', () => {
       home.pop = pop
       const risks: number[] = []
       for (let term = 2; term <= 7; term += 1) {
-        const { unrest, risk } = reelectionOutlook(home)
+        const { unrest, risk } = reelectionOutlook(home, 50)
         risks.push(risk)
         installLeader(state, home, home.leader!, term)
         home.unrest = unrest

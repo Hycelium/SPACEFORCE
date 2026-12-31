@@ -15,6 +15,7 @@ import {
   startingTech,
   STARTING_FLEET,
   STARTING_WARP,
+  TRUST,
   type EnvironmentId,
   type GalaxySize,
   type RaceId,
@@ -241,6 +242,8 @@ function makeEmpire(id: string, raceId: RaceId, color: string, leaderName: strin
     personality: isPlayer ? 'honorable' : pickFromTable(rng, RACE_PERSONALITY_TABLE[raceId], 'honorable'),
     objective: isPlayer ? 'diplomat' : pickFromTable(rng, RACE_OBJECTIVE_TABLE[raceId], 'expansionist'),
     securityPct: isPlayer ? 0 : 4,
+    trust: TRUST.start,
+    promises: { kept: 0, broken: 0 },
   }
 }
 

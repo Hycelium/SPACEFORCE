@@ -40,7 +40,7 @@ import {
 } from './combat'
 import { Rng } from './rng'
 import type { Command, GameState, NewGameOptions } from './types'
-import { MAX_DESIGNS, STARTING_TECH_IDS, TECH_FIELD_IDS, startingTech } from '../data'
+import { MAX_DESIGNS, STARTING_TECH_IDS, TECH_FIELD_IDS, TRUST, startingTech } from '../data'
 
 export function createGame(options: NewGameOptions): GameState {
   return generateGame(options)
@@ -395,14 +395,23 @@ export function deserializeGame(raw: string): GameState | null {
       colony.legacy ??= 0
       if (colony.leader) {
         colony.leader.terms ??= 1
+        colony.leader.doubleEdged ??= false
         colony.leader.termTurns ??= termLength(colony.pop)
       }
     }
     for (const election of [parsed.pendingElection, ...(parsed.electionQueue ?? [])]) {
-      if (election) election.incumbent ??= null
+      if (!election) continue
+      election.incumbent ??= null
+      for (const candidate of election.candidates) candidate.doubleEdged ??= false
+      if (election.outgoing) {
+        election.outgoing.trust ??= 0
+        election.outgoing.scar ??= 0
+      }
     }
     for (const empire of parsed.empires ?? []) {
       empire.intel ??= {}
+      empire.trust ??= TRUST.start
+      empire.promises ??= { kept: 0, broken: 0 }
       empire.aiDesignCountdown ??= 12
       grantStartingTechs(empire)
     }

@@ -1,5 +1,7 @@
 import {
+  AI_DOUBLE_EDGED_APPEAL,
   CANDIDATES_PER_BALLOT,
+  DOUBLE_EDGED_ODDS,
   ELECTIONS_PER_TURN,
   HOME_SHIP_PLATFORMS,
   LEGACY,
@@ -19,11 +21,12 @@ import { aiPickCandidate } from './aiVote'
 import { rollFlavor } from './candidateFlavor'
 import { leaderPower, legacyFor } from './leaderPower'
 import { applyPlatform, colonyAllocation, termLength } from './platforms'
-import { goalProgress, goalText, makeGoal } from './promises'
+import { makeGoal } from './promises'
 import { colonyAt, colonyRebelling, empireById } from './query'
 import type { Rng } from './rng'
 import type { Candidate, Colony, Election, Empire, GameState, Leader } from './types'
 import { reelectionOutlook } from './unrest'
+import { judgeTerm, promiseResult } from './verdict'
 
 export function isHomePlanet(state: GameState, colony: Colony): boolean {
   return empireById(state, colony.ownerId)?.homeStarId === colony.starId
@@ -57,6 +60,7 @@ function makeCandidate(state: GameState, colony: Colony, platform: PlatformId, i
     support,
     loyalty: rng.int(LOYALTY_RANGE[0], LOYALTY_RANGE[1]),
     quality: platform === 'caretaker' ? 1 : rollQuality(rng),
+    doubleEdged: platform !== 'caretaker' && rng.chance(DOUBLE_EDGED_ODDS),
     goal: makeGoal(state, colony, { platform, traits }, support),
   }
 }
@@ -82,8 +86,8 @@ function standAgain(state: GameState, colony: Colony, leader: Leader): Candidate
   return { ...leader, id: `${colony.starId}-${state.turn}-again`, goal }
 }
 
-/** Rolls three candidates with three different platforms, and scores the outgoing leader's promise. */
-export function createElection(state: GameState, colony: Colony, rng: Rng): Election {
+/** Rolls three candidates with three different platforms. */
+export function createElection(state: GameState, colony: Colony, rng: Rng, outgoing = promiseResult(colony)): Election {
   const home = isHomePlanet(state, colony)
   const used = new Set<string>()
   const faces = ballotFaces(empireById(state, colony.ownerId)!.raceId, rng)
@@ -91,11 +95,14 @@ export function createElection(state: GameState, colony: Colony, rng: Rng): Elec
     makeCandidate(state, colony, platform, `${colony.starId}-${state.turn}-${index}`, faces[index]!, used, rng),
   )
   const leader = colony.leader
-  const outgoing = leader?.goal
-    ? { name: leader.name, goal: goalText(leader.goal), kept: goalProgress(colony, leader.goal) >= leader.goal.target }
-    : null
   const incumbent = leader && leader.platform !== 'caretaker' ? standAgain(state, colony, leader) : null
   return { starId: colony.starId, home, candidates, incumbent, outgoing }
+}
+
+/** Ends the term: settles the old promise, then rolls the new ballot. */
+function openElection(state: GameState, colony: Colony, rng: Rng): Election {
+  const outgoing = judgeTerm(state, colony, rng)
+  return createElection(state, colony, rng, outgoing)
 }
 
 /** The term is fixed here. Population changes only affect the length of the next term. */
@@ -134,12 +141,15 @@ export function seatCaretaker(state: GameState, colony: Colony, rng: Rng): void 
 
 /** Computer empires keep a strong leader while the coming term stays below the unrest where revolts start. */
 function holdAiElection(state: GameState, empire: Empire, colony: Colony, rng: Rng): void {
-  const election = createElection(state, colony, rng)
+  const election = openElection(state, colony, rng)
   const { incumbent } = election
-  const safe = incumbent && colony.rebellionIn === null && reelectionOutlook(colony).risk <= 0
+  const safe = incumbent && colony.rebellionIn === null && reelectionOutlook(colony, empire.trust).risk <= 0
   const field = safe ? [...election.candidates, incumbent] : election.candidates
-  const output = (item: Candidate) => (item === incumbent ? leaderPower({ quality: item.quality, terms: colony.leader!.terms + 1 }) : 1)
-  seatWinner(state, colony, election, aiPickCandidate(state, empire, colony, field, (item) => colonyAllocation(colony, empire, item), output))
+  const appeal = (item: Candidate) => {
+    const output = item === incumbent ? leaderPower({ quality: item.quality, terms: colony.leader!.terms + 1 }) : 1
+    return item.doubleEdged ? output * AI_DOUBLE_EDGED_APPEAL : output
+  }
+  seatWinner(state, colony, election, aiPickCandidate(state, empire, colony, field, (item) => colonyAllocation(colony, empire, item), appeal))
 }
 
 /** Home planets vote on turn 1. Computer empires settle theirs at once; the player gets a ballot. */
@@ -165,7 +175,7 @@ export function runElections(state: GameState, rng: Rng): void {
       .filter((colony) => colony.nextElectionTurn! <= state.turn && !colonyRebelling(colony))
       .sort((a, b) => a.nextElectionTurn! - b.nextElectionTurn!)
     for (const colony of due.slice(0, ELECTIONS_PER_TURN)) {
-      if (empire.isPlayer) state.electionQueue.push(createElection(state, colony, rng))
+      if (empire.isPlayer) state.electionQueue.push(openElection(state, colony, rng))
       else holdAiElection(state, empire, colony, rng)
     }
     if (!empire.isPlayer) continue

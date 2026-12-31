@@ -32,9 +32,10 @@ export function LeaderCard({ state, colony, budget }: { state: GameState; colony
             </div>
           </div>
           <LeaderMeters colony={colony} leader={leader} />
-          {isOutlier(leader) || colony.legacy > 0 ? (
+          {isOutlier(leader) || leader.doubleEdged || colony.legacy > 0 ? (
             <p className="leader-goal muted">
               {[
+                leader.doubleEdged ? 'Double-edged sword' : '',
                 isOutlier(leader) ? 'Outlier: output and unrest grow each term he stays' : '',
                 colony.legacy > 0 ? `Legacy +${Math.round(colony.legacy * 100)}% output` : '',
               ].filter(Boolean).join(' · ')}

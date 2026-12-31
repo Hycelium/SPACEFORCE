@@ -1,10 +1,11 @@
-import { PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID, type TraitDef } from '../data'
+import { CRIPPLE, PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID, type TraitDef } from '../data'
 import {
   colonyAt,
   goalText,
   leaderPower,
   legacyFor,
   plannedAllocation,
+  playerEmpire,
   reelectionOutlook,
   SLIDER_IDS,
   starById,
@@ -16,7 +17,7 @@ import {
   type SliderId,
 } from '../sim'
 import { playSfx } from '../audio/sfx'
-import { timesText, turnsText } from './electionText'
+import { timesText, turnsText, verdictText } from './electionText'
 import { publicUrl } from './publicUrl'
 import { SLIDER_LABEL } from './sliderLabel'
 
@@ -24,6 +25,15 @@ function traitEffect(trait: TraitDef): string {
   return (Object.entries(trait.shift) as [SliderId, number][])
     .map(([id, points]) => `${points > 0 ? '+' : '−'}${Math.abs(points)} ${SLIDER_LABEL[id]}`)
     .join(', ')
+}
+
+function DoubleEdged() {
+  return (
+    <p className="double-edged" data-testid="double-edged">
+      <svg viewBox="0 0 12 24" aria-hidden="true"><path d="M6 0 8 4v11h3v2H7v5H5v-5H1v-2h3V4z" fill="currentColor" /></svg>
+      <span><b>Double-edged sword.</b> A broken promise can cut {Math.round(CRIPPLE.maxPopLoss * 100)}% of max population for good.</span>
+    </p>
+  )
 }
 
 function CandidateCard({ candidate, index, onElect }: { candidate: Candidate; index: number; onElect: () => void }) {
@@ -35,6 +45,7 @@ function CandidateCard({ candidate, index, onElect }: { candidate: Candidate; in
         <img src={publicUrl(speciesPortrait(candidate.face))} alt="" />
         <span className="candidate-platform">{platform.name}</span>
       </div>
+      {candidate.doubleEdged ? <DoubleEdged /> : null}
       <div className="candidate-id">
         <b>{candidate.name}</b>
         <span>{candidate.title}</span>
@@ -60,10 +71,10 @@ function CandidateCard({ candidate, index, onElect }: { candidate: Candidate; in
 }
 
 /** The sitting leader's offer: what one more term would bring, and what he leaves behind if he goes. */
-function ReelectStrip({ colony, incumbent, onElect }: { colony: Colony; incumbent: Candidate; onElect: () => void }) {
+function ReelectStrip({ colony, trust, incumbent, onElect }: { colony: Colony; trust: number; incumbent: Candidate; onElect: () => void }) {
   const leader = colony.leader
   if (!leader) return null
-  const outlook = reelectionOutlook(colony)
+  const outlook = reelectionOutlook(colony, trust)
   const legacy = Math.round(legacyFor(leader.terms) * 100)
   const risk = Math.round(outlook.risk * 100)
   return (
@@ -80,6 +91,7 @@ function ReelectStrip({ colony, incumbent, onElect }: { colony: Colony; incumben
           ? <span className="bad">Revolt in {turnsText(colony.rebellionIn)} if he stays</span>
           : <span>Revolt risk <b className={risk > 0 ? 'bad' : undefined}>{risk}%</b></span>}
         {incumbent.goal ? <span>Promise: {goalText(incumbent.goal)}</span> : null}
+        {incumbent.doubleEdged ? <span className="bad">Double-edged sword</span> : null}
         <span>{legacy > 0 ? `Retiring leaves +${legacy}% output` : 'No legacy until he serves 2 terms'}</span>
       </div>
       <button className="btn primary" data-testid="reelect" onClick={onElect}>Re-elect</button>
@@ -111,10 +123,10 @@ export function ElectionModal({ state, dispatch }: { state: GameState; dispatch:
         </header>
         {election.outgoing ? (
           <p className={`election-outgoing ${election.outgoing.kept ? 'kept' : 'broken'}`}>
-            {election.outgoing.name} {election.outgoing.kept ? 'kept' : 'broke'} a promise: {election.outgoing.goal}.
+            {election.outgoing.name} {election.outgoing.kept ? 'kept' : 'broke'} a promise: {election.outgoing.goal}.{verdictText(election.outgoing)}
           </p>
         ) : null}
-        {colony && election.incumbent ? <ReelectStrip colony={colony} incumbent={election.incumbent} onElect={() => elect(election.incumbent!)} /> : null}
+        {colony && election.incumbent ? <ReelectStrip colony={colony} trust={playerEmpire(state).trust} incumbent={election.incumbent} onElect={() => elect(election.incumbent!)} /> : null}
         <div className="candidate-grid">
           {election.candidates.map((candidate, index) => (
             <CandidateCard

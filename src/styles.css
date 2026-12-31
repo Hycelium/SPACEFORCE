@@ -473,6 +473,8 @@ button { cursor: pointer; }
   font-size: 0.78rem;
 }
 .candidate-id { display: grid; }
+.double-edged { display: flex; gap: 0.35rem; align-items: center; color: #ffcf7a; font-size: 0.78rem; line-height: 1.2; }
+.double-edged svg { flex: none; width: 10px; height: 20px; color: #ff8a5c; }
 .candidate-id b { font-size: 1.02rem; overflow-wrap: anywhere; }
 .candidate-id span { color: var(--accent); }
 .candidate-bio { font-style: italic; color: #c5d2ea; }
@@ -1301,9 +1303,11 @@ button { cursor: pointer; }
   .reelect-strip .btn { min-height: 28px; }
   .candidate-grid { gap: 0.25rem; }
   .candidate-card { gap: 0.14rem; padding: 0.22rem; font-size: 0.66rem; line-height: 1.2; }
-  .candidate-thumb { height: 78px; }
+  .candidate-thumb { height: 58px; }
   .candidate-platform { font-size: 0.64rem; padding: 0.02rem 0.32rem; left: 0.18rem; bottom: 0.18rem; }
   .candidate-id b { font-size: 0.78rem; }
+  .double-edged { font-size: 0.6rem; gap: 0.2rem; line-height: 1.1; }
+  .double-edged svg { width: 7px; height: 14px; }
   .candidate-plan { font-size: 0.54rem; line-height: 1.1; }
   .candidate-plan i { height: 14px; }
   .candidate-plan b { font-size: 0.62rem; }

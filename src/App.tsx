@@ -628,7 +628,7 @@ export default function App() {
       </div>
       <div className="event-bar">
         {state.events.slice(-2).map((event) => <span key={event.id}>{event.text}</span>)}
-        <span className="muted">Year {state.year} · Turn {state.turn} · Reserve {Math.floor(player.treasury)} BC</span>
+        <span className="muted">Year {state.year} · Turn {state.turn} · Reserve {Math.floor(player.treasury)} BC · Trust <b data-testid="trust" title={`Promises kept: ${player.promises.kept} of ${player.promises.kept + player.promises.broken}`}>{player.trust}</b></span>
       </div>
       <nav className="bottom-bar">
         {([

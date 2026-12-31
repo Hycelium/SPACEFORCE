@@ -1,4 +1,4 @@
-import { applyCommand, colonyAt, colonyRebelling, createGame, defenseShare, goalProgress, isOutlier, planetPower, playerEmpire, reelectionOutlook } from '../index'
+import { applyCommand, colonyAt, colonyRebelling, createGame, defenseShare, isOutlier, planetPower, playerEmpire, reelectionOutlook } from '../index'
 import type { GameState } from '../types'
 import { clearBlocks } from './helpers'
 
@@ -19,23 +19,24 @@ export type SoakReport = {
   topTerms: number
   /** Every time a safety cap held a planet back. Empty means no cap was reached. */
   caps: string[]
-  /** Kept and broken promises, by empire type and goal. */
-  promises: Record<string, [kept: number, broken: number]>
+  /** Average trust at the end, lowest first among computer empires, and planets crippled along the way. */
+  trust: { ai: number; aiLowest: number; player: number }
+  crippled: number
+  promises: { aiKept: number; aiBroken: number; playerKept: number; playerBroken: number }
 }
 
 /** On even seeds the player always re-elects an outlier; on odd seeds only while no revolt can start. */
 function vote(state: GameState): number {
   const { incumbent, starId } = state.pendingElection!
   if (!incumbent || !isOutlier(incumbent)) return state.turn % 3
-  return state.seed % 2 === 0 || reelectionOutlook(colonyAt(state, starId)!).risk <= 0 ? 3 : state.turn % 3
+  return state.seed % 2 === 0 || reelectionOutlook(colonyAt(state, starId)!, playerEmpire(state).trust).risk <= 0 ? 3 : state.turn % 3
 }
 
 /** Plays whole campaigns with a player who only votes, and measures how the computer empires hold up. */
 export function runSoak(seeds: number[], watch: (state: GameState) => void = () => undefined, turns = 200): SoakReport {
-  const report: SoakReport = { games: 0, aiEmpires: 0, aiAlive: 0, aiColonies: 0, aiPop: 0, aiRevoltShare: 0, aiRevolts: 0, leaderRevolts: { ai: 0, player: 0, ousted: 0 }, topPower: 1, topTerms: 0, caps: [], promises: {} }
+  const report: SoakReport = { games: 0, aiEmpires: 0, aiAlive: 0, aiColonies: 0, aiPop: 0, aiRevoltShare: 0, aiRevolts: 0, leaderRevolts: { ai: 0, player: 0, ousted: 0 }, topPower: 1, topTerms: 0, caps: [], trust: { ai: 0, aiLowest: 100, player: 0 }, crippled: 0, promises: { aiKept: 0, aiBroken: 0, playerKept: 0, playerBroken: 0 } }
   let aiTurns = 0
   let revoltTurns = 0
-  const count = (key: string, kept: boolean) => { (report.promises[key] ??= [0, 0])[kept ? 0 : 1] += 1 }
   for (const seed of seeds) {
     let state = createGame({ seed, galaxySize: 'medium', difficulty: 'average', opponents: 4, raceId: 'terran', color: '#3aa0ff', leaderName: 'Chancellor', homeworldName: 'Terra' })
     for (let guard = 0; guard < turns + 20 && state.turn < turns && !state.winnerId; guard += 1) {
@@ -59,16 +60,6 @@ export function runSoak(seeds: number[], watch: (state: GameState) => void = () 
             if (old && !colonyRebelling(old)) report.aiRevolts += 1
           }
         }
-        const ballot = [state.pendingElection, ...state.electionQueue].find((item) => item?.starId === colony.starId)
-        const goal = old?.leader?.goal
-        if (ballot?.outgoing && goal) {
-          count('player all', ballot.outgoing.kept)
-          count(`player ${goal.kind}`, ballot.outgoing.kept)
-        } else if (!mine && goal && old!.ownerId === colony.ownerId && old!.leader!.id !== colony.leader?.id) {
-          const kept = goalProgress(old!, goal) >= goal.target
-          count('ai all', kept)
-          count(`ai ${goal.kind}`, kept)
-        }
       }
     }
     const rivals = state.empires.filter((empire) => empire.id !== playerEmpire(state).id)
@@ -77,8 +68,20 @@ export function runSoak(seeds: number[], watch: (state: GameState) => void = () 
     report.aiEmpires += rivals.length
     report.aiAlive += rivals.filter((empire) => owned.some((colony) => colony.ownerId === empire.id)).length
     report.aiColonies += owned.length
+    for (const empire of state.empires) {
+      report.promises[empire.isPlayer ? 'playerKept' : 'aiKept'] += empire.promises.kept
+      report.promises[empire.isPlayer ? 'playerBroken' : 'aiBroken'] += empire.promises.broken
+      if (empire.isPlayer) report.trust.player += empire.trust / seeds.length
+      else {
+        report.trust.ai += empire.trust / seeds.length / rivals.length
+        report.trust.aiLowest = Math.min(report.trust.aiLowest, empire.trust)
+      }
+    }
+    report.crippled += state.stars.filter((star) => star.planet?.scar).length
     report.aiPop += owned.reduce((sum, colony) => sum + colony.pop, 0)
   }
+  report.trust.ai = Math.round(report.trust.ai)
+  report.trust.player = Math.round(report.trust.player)
   report.aiRevoltShare = Math.round((revoltTurns / Math.max(1, aiTurns)) * 1000) / 1000
   return report
 }

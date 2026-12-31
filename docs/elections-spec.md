@@ -196,7 +196,7 @@ Auto-scouting rules (Dec 30):
 Built in this order, one commit each. Work stops after (c) for a playtest.
 - [x] 0. Groundwork: fair promises, revolt fix for odd populations, election soak test.
 - [x] a. Outlier leaders, unrest, telegraphed rebellion, legacy bonus.
-- [ ] b. Trust, failure penalties, double-edged candidates.
+- [x] b. Trust, failure penalties, double-edged candidates.
 - [ ] c. Political Capital, snap elections, rerolls, overrule.
 - [ ] d. Loyalty tied into espionage.
 - [ ] e. Diegetic planet UI.
@@ -237,9 +237,10 @@ empires follow the same rules.
 **Failure penalties**
 - Trust is empire-wide, 0-100, and starts at 50. Low trust makes unrest rise faster.
 - A broken promise usually costs 1-2 trust, 5 or more about 9% of the time, 10 or more about 3%, never above 25.
-  Unrest rises by the same amount.
+  Unrest rises by the same amount. A kept promise earns 2 trust. An outlier's unrest rises 1.5 times as fast at 0 trust
+  and half as fast at 100.
 - About 1 candidate in 10 is double-edged and marked on the ballot. Only they can cripple a planet, and they earn
-  double Political Capital when they keep their promise.
+  double Political Capital when they keep their promise. A broken promise cripples the planet 1 time in 4.
 - A crippled planet permanently loses 15% of its maximum population. Terraforming cannot restore it.
 
 **Political Capital**
