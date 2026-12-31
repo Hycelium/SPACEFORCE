@@ -228,8 +228,13 @@ export function empireBoostedGross(state: GameState, empireId: string): number {
   return empireGross(state, empireId) * difficultyBonus(state, empire)
 }
 
+/** Rebels needed to stop a colony: half its population, rounded up. */
+export function revoltSize(colony: Colony): number {
+  return Math.max(1, Math.ceil(colony.pop * 0.5))
+}
+
 export function colonyRebelling(colony: Colony): boolean {
-  return colony.rebels > 0 && colony.rebels >= Math.ceil(colony.pop * 0.5)
+  return colony.rebels >= revoltSize(colony)
 }
 
 /**

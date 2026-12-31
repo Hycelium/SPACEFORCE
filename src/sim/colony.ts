@@ -3,6 +3,7 @@ import {
   baseUpgradeDue,
   cleanupCost,
   colonyNet,
+  colonyRebelling,
   defOutput,
   ecoNeeded,
   empireById,
@@ -101,7 +102,7 @@ export function resolveColony(state: GameState, colony: Colony, events: string[]
   const empire = empireById(state, colony.ownerId)
   const star = starById(state, colony.starId)
   if (!empire || !star?.planet) return
-  if (colony.rebels >= Math.ceil(colony.pop * 0.5) && colony.rebels > 0) {
+  if (colonyRebelling(colony)) {
     events.push(`${colony.name} is in revolt and produces nothing.`)
     colony.lastGrowth = 0
     return

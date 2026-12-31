@@ -1,6 +1,6 @@
 import { TECH_BY_ID, TECH_FIELD_IDS, type SpyMission, type TechField } from '../data'
 import { applyDp, declareWar, getLink } from './diplomacy'
-import { colonyAt, empireById, empireGross } from './query'
+import { colonyAt, colonyRebelling, empireById, empireGross } from './query'
 import { fieldLevel } from './techEffects'
 import { Rng } from './rng'
 import type { GameState } from './types'
@@ -118,7 +118,7 @@ function sabotageColony(state: GameState, spyOwnerId: string, colonyStar: string
   }
   colony.rebels = Math.min(colony.pop, colony.rebels + added)
   pushSpy(state, `Unrest spreads on ${colony.name}: ${colony.rebels} million in revolt.`, colony.starId, spyOwner.id)
-  if (colony.rebels >= Math.ceil(colony.pop * 0.5)) {
+  if (colonyRebelling(colony)) {
     state.gnnQueue.push({
       kind: 'rebellion',
       title: 'Colony Rebellion',

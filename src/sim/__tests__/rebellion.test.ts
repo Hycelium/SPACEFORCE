@@ -5,7 +5,9 @@ import {
   colonyNet,
   colonyRebelling,
   resolveRebellion,
+  tickGnn,
 } from '../index'
+import { Rng } from '../rng'
 import type { Colony, GameState } from '../types'
 import { clearBlocks, createLeaderlessGame as createGame } from './helpers'
 
@@ -56,6 +58,28 @@ function nearbyEmptyStar(state: GameState, fromStarId: string) {
 }
 
 describe('colony rebellion', () => {
+  it('puts odd-sized planets into real revolt when the news or a neighbor sets them off', () => {
+    const state = game(45)
+    const home = playerHome(state)
+    const colonies = state.stars.filter((star) => star.planet && !colonyAt(state, star.id)).slice(0, 8).map((star) => addPlayerColony(state, star.id, 21))
+    home.pop = 51
+    state.turn = 60
+    state.gnnChance = 1
+    state.gnnUsed = ['plague', 'mineralRich', 'mineralPoor', 'comet', 'monster', 'boom', 'councilWarn']
+    tickGnn(state, new Rng(3))
+    const struck = [home, ...colonies].find((colony) => colony.rebels > 0)!
+    expect(colonyRebelling(struck)).toBe(true)
+
+    for (const colony of colonies) colony.rebels = colony === colonies[0] ? 0 : colony.pop
+    let spread: Colony | undefined
+    for (let seed = 1; seed < 200 && !spread; seed += 1) {
+      const next = endTurn({ ...structuredClone(state), gnnChance: 0, rngState: seed })
+      spread = next.colonies.find((colony) => colony.starId === colonies[0]!.starId && colony.rebels > 0)
+    }
+    expect(spread!.pop % 2).toBe(1)
+    expect(colonyRebelling(spread!)).toBe(true)
+  })
+
   it('never decreases rebels without player or AI action', () => {
     let state = game(41)
     const home = playerHome(state)

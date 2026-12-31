@@ -22,7 +22,8 @@ Before coding: confirm in the code where slider state and slider-based output li
 ## Leaders and candidates
 Each election offers 3 randomly generated candidates. Each candidate has:
 - `platform`: slider preset + a stated goal for the term (e.g. "grow pop to 80", "build 4 ships").
-- `support`: 0-100, chance the platform's goal succeeds.
+- `support`: 0-100, how easy the promise is to keep. Higher support means a smaller target (decided Dec 30;
+  replaces a dice roll at the end of the term).
 - `loyalty`: 0-100, resistance to enemy espionage (low loyalty = spy magnet).
 - `traits`: 0-2 traits from the catalog in `src/data/`.
 - `quality`: drawn from a power-law (Pareto-style) distribution. Most leaders are modest,
@@ -192,15 +193,67 @@ Auto-scouting rules (Dec 30):
 - Computer empires keep their own scouting rules (`sendScouts` in `src/sim/aiFleet.ts`).
 
 ### Phase 3: fun layer
-- [ ] Power-law outlier leaders, unrest, telegraphed rebellion, legacy bonus.
-- [ ] Political Capital, snap elections, rerolls.
-- [ ] Loyalty tied into espionage.
-- [ ] Diegetic planet UI.
+Built in this order, one commit each. Work stops after (c) for a playtest.
+- [x] 0. Groundwork: fair promises, revolt fix for odd populations, election soak test.
+- [ ] a. Outlier leaders, unrest, telegraphed rebellion, legacy bonus.
+- [ ] b. Trust, failure penalties, double-edged candidates.
+- [ ] c. Political Capital, snap elections, rerolls, overrule.
+- [ ] d. Loyalty tied into espionage.
+- [ ] e. Diegetic planet UI.
+- [ ] f. Quirks.
+
+Phase 3 decisions (approved Dec 30). Every number is a constant in `src/data/elections.ts`, and computer
+empires follow the same rules.
+
+**Promises**
+- A candidate's target comes from a forecast of the term under the real colony rules, so pollution cleanup and
+  upkeep are included. He promises a share of that forecast: less when support is high, more when it is low.
+- When the platform has nothing left to grow (for example population on a full planet), he promises research.
+- There is no roll at the end of a term. A promise is kept or broken by what the planet did.
+
+**Player control during a term**
+- The player keeps manual control of every fleet and star order: moves, scouting, transports, relocation,
+  colonizing, invasions, bombardment, build design, reserve, tax and research. The leader only takes the five sliders.
+
+**Outlier leaders**
+- A candidate with quality 4 or more is an outlier: about 1 in 21. The ballot does not say so.
+- Every leader adds 5% output per quality point above 1. An outlier's total also grows 25% with each consecutive
+  term. There is no 2x ceiling: rebellion is the limit.
+- Safety caps for game-breaking cases only: no output multiplier above 100x, no defensive or safety effect
+  stronger than 10x. The soak test logs any cap that is reached.
+- The sitting leader appears in a Re-elect strip above the three cards. Electing anyone else retires him.
+- Unrest runs 0-100 per planet and is visible. Keeping an outlier adds 15, then 25, then 35 per extra term. Above 60,
+  each turn has a growing chance of a 3-turn rebellion warning, so each extra term is a bigger gamble.
+- When the warning runs out the existing revolt system takes over: half the planet rebels and troops are needed.
+  Only leader rebellions are warned. News events, spies and spreading revolts keep their Master of Orion rules.
+- On an empire's last loyal planet the leader is thrown out and his gains are lost, but there is no revolt.
+- Legacy: retiring at an election after two or more terms leaves +3% planet output per term served,
+  at most 10% per leader and 30% per planet. It stays with the planet.
+- A power meter sits next to the unrest meter on the leader card, and Planet View shows a glow that grows with it.
+
+**Failure penalties**
+- Trust is empire-wide, 0-100, and starts at 50. Low trust makes unrest rise faster.
+- A broken promise usually costs 1-2 trust, 5 or more about 9% of the time, 10 or more about 3%, never above 25.
+  Unrest rises by the same amount.
+- About 1 candidate in 10 is double-edged and marked on the ballot. Only they can cripple a planet, and they earn
+  double Political Capital when they keep their promise.
+- A crippled planet permanently loses 15% of its maximum population. Terraforming cannot restore it.
+
+**Political Capital**
+- Earned only by keeping a promise: 1 point per 5 turns of the term. Starts at 0, holds at most 20, never refills by itself.
+- Costs: back a candidate 2 (+15 support), reroll the ballot 2, calm a planet 3 (-20 unrest), snap election 4, overrule 5.
+- Overrule removes the leader at once. A Caretaker runs the planet until the scheduled vote.
+- Snap elections count toward the cap of 2 elections per turn.
+
+**Steps d to f (after the playtest)**
+- d) Saboteurs prefer disloyal leaders and do better against them, and average loyalty slightly shifts technology theft.
+  Loyalty shows as Low, Medium or High for the player's own leaders and candidates, never for rivals.
+- e) On the player's own planets: fires and protest lights on the night side for unrest, brighter city lights for prosperity,
+  the leader's banner in orbit, and a red blip for 3 turns after spies are caught or strike.
+- f) 1 candidate in 4 has a quirk, with its effect in plain words on the card.
 
 ## Open design questions
-- During a term, what can the player still change on a colony, if anything, besides the vote?
 - Should ship designs auto-fit fuel tanks to remove the fuel chore?
-- Exact power-law curve and outlier growth rate (keep all numbers as tunable constants in src/data/).
 - Trait list.
 - Governments for the other 8 races.
 - How AI empires choose candidates (Phase 1 can use a simple scoring rule).

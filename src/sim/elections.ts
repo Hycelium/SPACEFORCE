@@ -1,16 +1,12 @@
 import {
   CANDIDATES_PER_BALLOT,
   ELECTIONS_PER_TURN,
-  GOAL_STRETCH,
   HOME_SHIP_PLATFORMS,
   LOYALTY_RANGE,
-  PLATFORM_BY_ID,
   PLATFORMS,
   QUALITY_CURVE,
   RACES,
   SUPPORT_RANGE,
-  TERM_BRACKETS,
-  TRAIT_BY_ID,
   TRAIT_COUNT_ODDS,
   TRAITS,
   type PlatformId,
@@ -19,128 +15,14 @@ import {
 } from '../data'
 import { aiPickCandidate } from './aiVote'
 import { rollFlavor } from './candidateFlavor'
-import { autoReserveEco, defaultLocks } from './colony'
-import {
-  colonyAt,
-  colonyRebelling,
-  empireById,
-  factoryCost,
-  factoryRefitDue,
-  fittedControls,
-  growthRate,
-  maxFactories,
-  productionBudget,
-  raceOf,
-  starById,
-} from './query'
+import { applyPlatform, colonyAllocation, termLength } from './platforms'
+import { goalProgress, goalText, makeGoal } from './promises'
+import { colonyAt, colonyRebelling, empireById } from './query'
 import type { Rng } from './rng'
-import { SLIDER_IDS, type Candidate, type Colony, type Election, type Empire, type GameState, type LeaderGoal, type SliderId } from './types'
-
-type Plan = Pick<Candidate, 'platform' | 'traits'>
-
-export function termLength(pop: number): number {
-  return (TERM_BRACKETS.find((bracket) => pop >= bracket.minPop) ?? TERM_BRACKETS[TERM_BRACKETS.length - 1]!).turns
-}
+import type { Candidate, Colony, Election, Empire, GameState } from './types'
 
 export function isHomePlanet(state: GameState, colony: Colony): boolean {
   return empireById(state, colony.ownerId)?.homeStarId === colony.starId
-}
-
-/** Rounds to whole points that total exactly 100. Rounding dust goes to the largest slider. */
-function toHundred(raw: Record<SliderId, number>): Record<SliderId, number> {
-  const out = { ...raw }
-  for (const id of SLIDER_IDS) out[id] = Math.max(0, out[id])
-  const total = SLIDER_IDS.reduce((sum, id) => sum + out[id], 0)
-  if (total <= 0) return { ...PLATFORM_BY_ID.caretaker.preset }
-  for (const id of SLIDER_IDS) out[id] = Math.floor((out[id] / total) * 100)
-  const biggest = SLIDER_IDS.reduce((best, id) => (out[id] > out[best] ? id : best), SLIDER_IDS[0]!)
-  out[biggest] += 100 - SLIDER_IDS.reduce((sum, id) => sum + out[id], 0)
-  return out
-}
-
-/** Platform preset plus trait shifts: what the candidate promises on the ballot. */
-export function plannedAllocation(plan: Plan): Record<SliderId, number> {
-  const sliders = { ...PLATFORM_BY_ID[plan.platform].preset }
-  for (const trait of plan.traits) {
-    for (const [id, points] of Object.entries(TRAIT_BY_ID[trait].shift) as [SliderId, number][]) sliders[id] += points
-  }
-  return toHundred(sliders)
-}
-
-/**
- * The plan adjusted to this colony. Once every colonist has a full set of factories,
- * Ind spending would only be refunded at half value, so it moves to the leader's other priorities.
- */
-export function colonyAllocation(colony: Colony, empire: Empire, plan: Plan): Record<SliderId, number> {
-  const sliders = plannedAllocation(plan)
-  const staffed = colony.factories >= colony.pop * fittedControls(colony, empire) && factoryRefitDue(colony, empire) <= 0
-  if (!staffed || sliders.ind <= 0) return sliders
-  const spare = sliders.ind
-  const others = sliders.ship + sliders.def + sliders.tech
-  sliders.ind = 0
-  if (others <= 0) {
-    sliders.tech += spare
-    return sliders
-  }
-  const scale = (others + spare) / others
-  return toHundred({ ...sliders, ship: sliders.ship * scale, def: sliders.def * scale, tech: sliders.tech * scale })
-}
-
-/** Sets a led colony's sliders. Locks are cleared so Eco can always rise to cover pollution. */
-export function applyPlatform(state: GameState, colony: Colony): void {
-  const empire = empireById(state, colony.ownerId)
-  if (!colony.leader || !empire) return
-  colony.sliders = colonyAllocation(colony, empire, colony.leader)
-  colony.locks = defaultLocks()
-  autoReserveEco(state, colony)
-}
-
-export function applyPlatforms(state: GameState): void {
-  for (const colony of state.colonies) applyPlatform(state, colony)
-}
-
-/** How far a colony has come on a goal. Ships and research count from the start of the term. */
-export function goalProgress(colony: Colony, goal: LeaderGoal): number {
-  if (goal.kind === 'pop') return colony.pop
-  if (goal.kind === 'factories') return colony.factories
-  if (goal.kind === 'bases') return colony.bases
-  if (goal.kind === 'ships') return colony.leader?.shipsBuilt ?? 0
-  return Math.floor(colony.leader?.researchDone ?? 0)
-}
-
-export function goalText(goal: LeaderGoal): string {
-  if (goal.kind === 'pop') return `Reach ${goal.target} population`
-  if (goal.kind === 'factories') return `Reach ${goal.target} factories`
-  if (goal.kind === 'bases') return `Reach ${goal.target} missile bases`
-  if (goal.kind === 'ships') return `Build ${goal.target} ${goal.target === 1 ? 'ship' : 'ships'}`
-  return `Finish ${goal.target} RP of research`
-}
-
-function makeGoal(state: GameState, colony: Colony, plan: Plan): LeaderGoal | null {
-  const kind = PLATFORM_BY_ID[plan.platform].goal
-  const empire = empireById(state, colony.ownerId)
-  const star = starById(state, colony.starId)
-  if (!kind || !empire || !star?.planet) return null
-  const sliders = colonyAllocation(colony, empire, plan)
-  const turns = termLength(colony.pop)
-  const spend = (id: SliderId) => (sliders[id] / 100) * productionBudget(state, colony) * turns * GOAL_STRETCH
-  if (kind === 'pop') {
-    let pop = colony.pop
-    for (let turn = 0; turn < turns; turn += 1) pop += pop * growthRate({ ...colony, pop }, star, empire)
-    const target = Math.max(colony.pop, Math.floor(colony.pop + (pop - colony.pop) * GOAL_STRETCH))
-    return { kind, target: Math.min(star.planet.maxPop, target) }
-  }
-  if (kind === 'factories') {
-    const built = Math.max(1, Math.floor(spend('ind') / factoryCost(empire, fittedControls(colony, empire))))
-    const cap = Math.max(colony.factories, maxFactories(colony, star, empire))
-    return { kind, target: Math.min(cap, colony.factories + built) }
-  }
-  if (kind === 'bases') return { kind, target: colony.bases + Math.max(1, Math.floor(spend('def') / 100)) }
-  if (kind === 'ships') {
-    const design = empire.designs.find((item) => item.id === colony.buildDesignId) ?? empire.designs[0]
-    return { kind, target: Math.max(1, Math.floor(spend('ship') / Math.max(1, design?.cost ?? 1))) }
-  }
-  return { kind, target: Math.max(1, Math.floor(spend('tech') * raceOf(empire).research)) }
 }
 
 function rollQuality(rng: Rng): number {
@@ -161,16 +43,17 @@ function rollTraits(rng: Rng): TraitId[] {
 
 function makeCandidate(state: GameState, colony: Colony, platform: PlatformId, id: string, face: RaceId, used: Set<string>, rng: Rng): Candidate {
   const traits = platform === 'caretaker' ? [] : rollTraits(rng)
+  const support = rng.int(SUPPORT_RANGE[0], SUPPORT_RANGE[1])
   return {
     id,
     ...rollFlavor(rng, used),
     face,
     platform,
     traits,
-    support: rng.int(SUPPORT_RANGE[0], SUPPORT_RANGE[1]),
+    support,
     loyalty: rng.int(LOYALTY_RANGE[0], LOYALTY_RANGE[1]),
     quality: rollQuality(rng),
-    goal: makeGoal(state, colony, { platform, traits }),
+    goal: makeGoal(state, colony, { platform, traits }, support),
   }
 }
 

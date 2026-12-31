@@ -1,5 +1,5 @@
 import { GNN_EVENT_CHANCE, type GnnEventKind } from '../data'
-import { colonyAt, empireById, empireGross, starById } from './query'
+import { colonyAt, empireById, empireGross, revoltSize, starById } from './query'
 import { Rng } from './rng'
 import type { GameState } from './types'
 
@@ -63,7 +63,7 @@ function applyEvent(state: GameState, kind: GnnEventKind, rng: Rng): void {
     return
   }
   if (kind === 'rebellion') {
-    colony.rebels = Math.max(colony.rebels, Math.floor(colony.pop / 2))
+    colony.rebels = Math.max(colony.rebels, revoltSize(colony))
     enqueue(state, kind, 'Colony Rebellion', `${colony.name} has erupted in rebellion.`, colony.starId)
     return
   }

@@ -156,5 +156,8 @@ export const LOYALTY_RANGE = [15, 95] as const
 /** Pareto curve: most leaders sit near `min`, a rare few reach `max`. Lower alpha means more outliers. */
 export const QUALITY_CURVE = { min: 1, alpha: 2.2, max: 10 } as const
 
-/** Goals ask for this share of what the platform should manage in one term. */
-export const GOAL_STRETCH = 0.8
+/**
+ * Share of the forecast a candidate promises, at 0 and at 100 support. Higher support means an easier promise.
+ * Computer empires usually reach 80-95% of the forecast, because their fleet upkeep keeps growing.
+ */
+export const PROMISE_SHARE = { none: 1.2, full: 0.65 } as const

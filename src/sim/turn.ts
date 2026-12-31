@@ -7,12 +7,13 @@ import { foundColony, resolveColony } from './colony'
 import { defaultColonyName, sanitizeColonyName } from './colonyName'
 import { checkVictory, openCouncil, shouldConveneCouncil } from './council'
 import { runAiDiplomacy, tickTrade, tickTreaties, tradeIncome, updateContact } from './diplomacy'
-import { applyPlatforms, runElections, seatCaretaker } from './elections'
+import { runElections, seatCaretaker } from './elections'
 import { collectCovertCosts, resolveSpies, runAiSpies } from './espionage'
 import { flushGnn, maybeDiplomaticNews, tickGnn } from './events'
 import { exploreArrivals, moveFleets } from './fleet'
 import { resolveInvasion, resolveRebellion } from './ground'
-import { colonyAt, colonyRebelling, empireBoostedGross, empireById, refreshExplored, settlerAboard, starById, starContested } from './query'
+import { applyPlatforms } from './platforms'
+import { colonyAt, colonyRebelling, empireBoostedGross, empireById, refreshExplored, revoltSize, settlerAboard, starById, starContested } from './query'
 import { transportsShotDown } from './transports'
 import { runAutoScouts } from './scouts'
 import { advanceEmpireResearch } from './research'
@@ -288,11 +289,11 @@ function collectCovert(state: GameState): void {
 function spreadRebellion(state: GameState, rng: Rng): void {
   for (const empire of state.empires) {
     const owned = state.colonies.filter((colony) => colony.ownerId === empire.id)
-    const revolts = owned.filter((colony) => colony.rebels >= Math.ceil(colony.pop * 0.5) && colony.rebels > 0).length
+    const revolts = owned.filter(colonyRebelling).length
     if (revolts <= 0) continue
     for (const colony of owned) {
       if (colony.rebels > 0) continue
-      if (rng.chance(revolts * 0.01)) colony.rebels = Math.max(1, Math.floor(colony.pop / 2))
+      if (rng.chance(revolts * 0.01)) colony.rebels = revoltSize(colony)
     }
   }
 }
