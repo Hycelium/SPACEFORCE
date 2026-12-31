@@ -13,10 +13,9 @@ export function LeaderMeters({ colony, leader }: { colony: Colony; leader: Leade
         <i><u style={{ width: `${powerMeter(leader) * 100}%` }} /></i>
       </div>
       <div className={`leader-meter unrest${hot ? ' hot' : ''}`}>
-        <span>Unrest <b data-testid="leader-unrest">{unrest}</b></span>
+        <span>{colony.rebellionIn === null ? 'Unrest' : <strong data-testid="revolt-warning">Revolt in {turnsText(colony.rebellionIn)}</strong>} <b data-testid="leader-unrest">{unrest}</b></span>
         <i><u style={{ width: `${unrest}%` }} /></i>
       </div>
-      {colony.rebellionIn !== null ? <p className="revolt-warning" data-testid="revolt-warning">Revolt in {turnsText(colony.rebellionIn)}</p> : null}
     </div>
   )
 }

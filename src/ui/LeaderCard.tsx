@@ -1,6 +1,7 @@
 import { PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID } from '../data'
-import { goalProgress, goalText, isOutlier, SLIDER_IDS, type Colony, type GameState } from '../sim'
+import { goalProgress, goalText, isOutlier, SLIDER_IDS, type Colony, type Command, type GameState } from '../sim'
 import { previewColonyReadout } from './colonyPreview'
+import { CapitalActions } from './CapitalActions'
 import { LeaderMeters } from './LeaderMeters'
 import { publicUrl } from './publicUrl'
 import { SLIDER_LABEL } from './sliderLabel'
@@ -9,13 +10,20 @@ function voteText(state: GameState, colony: Colony): string {
   if (colony.nextElectionTurn === null) return 'No elections'
   if ([state.pendingElection, ...state.electionQueue].some((item) => item?.starId === colony.starId)) return 'Voting now'
   if (colony.nextElectionTurn <= state.turn) return 'Vote delayed'
+  if (colony.snapVote) return 'Snap vote next turn'
   return `Term ends turn ${colony.nextElectionTurn}`
 }
 
 /** Who runs this colony, what they promised, and where the money goes. Read-only: the vote is the control. */
-export function LeaderCard({ state, colony, budget }: { state: GameState; colony: Colony; budget: number }) {
+export function LeaderCard({ state, colony, budget, dispatch }: { state: GameState; colony: Colony; budget: number; dispatch: (command: Command) => void }) {
   const leader = colony.leader
   const platform = leader ? PLATFORM_BY_ID[leader.platform] : null
+  const notes = [
+    leader?.doubleEdged ? 'Double-edged sword' : '',
+    leader && isOutlier(leader) ? 'Outlier: grows each term' : '',
+    colony.legacy > 0 ? `Legacy +${Math.round(colony.legacy * 100)}%` : '',
+    ...(leader?.traits.map((id) => TRAIT_BY_ID[id].name) ?? []),
+  ].filter(Boolean)
   return (
     <div className="leader-card" data-testid="leader-card">
       {leader && platform ? (
@@ -32,15 +40,8 @@ export function LeaderCard({ state, colony, budget }: { state: GameState; colony
             </div>
           </div>
           <LeaderMeters colony={colony} leader={leader} />
-          {isOutlier(leader) || leader.doubleEdged || colony.legacy > 0 ? (
-            <p className="leader-goal muted">
-              {[
-                leader.doubleEdged ? 'Double-edged sword' : '',
-                isOutlier(leader) ? 'Outlier: output and unrest grow each term he stays' : '',
-                colony.legacy > 0 ? `Legacy +${Math.round(colony.legacy * 100)}% output` : '',
-              ].filter(Boolean).join(' · ')}
-            </p>
-          ) : null}
+          <CapitalActions state={state} colony={colony} dispatch={dispatch} />
+          {notes.length > 0 ? <p className="leader-goal muted">{notes.join(' · ')}</p> : null}
           {leader.goal ? (
             <p className="leader-goal">
               Promise: {goalText(leader.goal)} <b>({goalProgress(colony, leader.goal)}/{leader.goal.target})</b>
@@ -48,7 +49,6 @@ export function LeaderCard({ state, colony, budget }: { state: GameState; colony
           ) : (
             <p className="leader-goal">{platform.focus}</p>
           )}
-          {leader.traits.length > 0 ? <p className="leader-goal muted">{leader.traits.map((id) => TRAIT_BY_ID[id].name).join(' · ')}</p> : null}
         </>
       ) : null}
       {SLIDER_IDS.map((id) => {

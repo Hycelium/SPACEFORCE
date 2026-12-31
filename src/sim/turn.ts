@@ -3,6 +3,7 @@ import { playerColonizeReady, runAi, tryAiColonizeAll } from './ai'
 import { compactCampaign, sanitizeOrphanShips } from './aiScrap'
 import { canOfferOrbitalBombardment, resolveBombardment } from './bombard'
 import { autoResolveBattle, combatShips, createBattle } from './combat'
+import { spendAiCapital } from './capital'
 import { foundColony, resolveColony } from './colony'
 import { defaultColonyName, sanitizeColonyName } from './colonyName'
 import { checkVictory, openCouncil, shouldConveneCouncil } from './council'
@@ -254,6 +255,7 @@ function finishTurn(state: GameState): GameState {
   tickGnn(state, rng)
   maybeDiplomaticNews(state, rng)
   spreadRebellion(state, rng)
+  spendAiCapital(state, rng)
   tickUnrest(state, rng)
   state.rngState = rng.state
   state.turn += 1

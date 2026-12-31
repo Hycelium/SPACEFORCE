@@ -1,4 +1,5 @@
 import { CRIPPLE, TRUST, TRUST_LOSS, UNREST_MAX } from '../data'
+import { earnCapital } from './capital'
 import { enqueueNews } from './events'
 import { goalProgress, goalText } from './promises'
 import { empireById, starById } from './query'
@@ -9,7 +10,7 @@ import type { Colony, Empire, GameState, Outgoing } from './types'
 export function promiseResult(colony: Colony): Outgoing | null {
   const { leader } = colony
   if (!leader?.goal) return null
-  return { name: leader.name, goal: goalText(leader.goal), kept: goalProgress(colony, leader.goal) >= leader.goal.target, trust: 0, scar: 0 }
+  return { name: leader.name, goal: goalText(leader.goal), kept: goalProgress(colony, leader.goal) >= leader.goal.target, trust: 0, scar: 0, capital: 0 }
 }
 
 /** Most broken promises cost a point or two of trust; a few cost far more. */
@@ -42,12 +43,15 @@ export function judgeTerm(state: GameState, colony: Colony, rng: Rng): Outgoing 
   const result = promiseResult(colony)
   const empire = empireById(state, colony.ownerId)
   if (!result || !empire) return result
+  // A snap vote cuts the term short, so an unfinished promise is dropped, not broken.
+  if (colony.snapVote && !result.kept) return null
   empire.promises[result.kept ? 'kept' : 'broken'] += 1
-  if (result.kept) return { ...result, trust: changeTrust(empire, TRUST.kept) }
+  const { termTurns, doubleEdged } = colony.leader!
+  if (result.kept) return { ...result, trust: changeTrust(empire, TRUST.kept), capital: earnCapital(empire, termTurns, doubleEdged) }
   const loss = rollTrustLoss(rng)
   colony.unrest = Math.min(UNREST_MAX, colony.unrest + loss)
   const trust = changeTrust(empire, -loss)
-  const scar = colony.leader!.doubleEdged && rng.chance(CRIPPLE.chance) ? cripplePlanet(state, colony) : 0
+  const scar = doubleEdged && rng.chance(CRIPPLE.chance) ? cripplePlanet(state, colony) : 0
   if (scar > 0 && empire.isPlayer) {
     enqueueNews(state, 'Lasting Damage', `${result.name} gambled with ${colony.name} and lost. Its maximum population is down by ${scar} for good.`, colony.starId)
   }

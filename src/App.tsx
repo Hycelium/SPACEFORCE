@@ -628,7 +628,7 @@ export default function App() {
       </div>
       <div className="event-bar">
         {state.events.slice(-2).map((event) => <span key={event.id}>{event.text}</span>)}
-        <span className="muted">Year {state.year} · Turn {state.turn} · Reserve {Math.floor(player.treasury)} BC · Trust <b data-testid="trust" title={`Promises kept: ${player.promises.kept} of ${player.promises.kept + player.promises.broken}`}>{player.trust}</b></span>
+        <span className="muted">Year {state.year} · Turn {state.turn} · Reserve {Math.floor(player.treasury)} BC · Trust <b data-testid="trust" title={`Promises kept: ${player.promises.kept} of ${player.promises.kept + player.promises.broken}`}>{player.trust}</b> · Capital <b data-testid="capital">{player.capital}</b></span>
       </div>
       <nav className="bottom-bar">
         {([
@@ -1019,7 +1019,7 @@ function ColonyPanel({
         <span>Shield {colony.planetShield}</span>
         <span>Prod {Math.floor(colonyNet(state, colony))}</span>
       </div>
-      <LeaderCard state={state} colony={colony} budget={budget} />
+      <LeaderCard state={state} colony={colony} budget={budget} dispatch={dispatch} />
       <label className="build-row">Build
         <select value={colony.buildDesignId} onChange={(e) => dispatch({ type: 'setBuildDesign', starId, designId: e.target.value })}>
           {player.designs.map((design) => <option key={design.id} value={design.id}>{design.name}</option>)}

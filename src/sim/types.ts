@@ -61,6 +61,8 @@ export type Candidate = {
   traits: TraitId[]
   /** Higher support means an easier promise. */
   support: number
+  /** Support bought with Political Capital on this ballot. Part of `support`. */
+  backed: number
   /** Rolled and saved now; espionage reads it from Phase 3 step (d). */
   loyalty: number
   /** Hidden on the ballot. Drives the leader's output bonus. */
@@ -80,7 +82,7 @@ export type Leader = Candidate & {
 }
 
 /** How the last term ended: `trust` is the change in empire trust, `scar` the maximum population lost for good. */
-export type Outgoing = { name: string; goal: string; kept: boolean; trust: number; scar: number }
+export type Outgoing = { name: string; goal: string; kept: boolean; trust: number; scar: number; capital: number }
 
 export type Election = {
   starId: string
@@ -89,6 +91,7 @@ export type Election = {
   /** The sitting leader standing for another term. Null after a caretaker. */
   incumbent: Candidate | null
   outgoing: Outgoing | null
+  rerolls: number
 }
 
 export type Colony = {
@@ -122,6 +125,8 @@ export type Colony = {
   leader: Leader | null
   /** The vote is due once `turn` reaches this. Null means the colony holds no elections. */
   nextElectionTurn: number | null
+  /** The coming vote was called early, so this term does not count as served. */
+  snapVote: boolean
   buildDesignId: string
   shipProgress: number
   relocStarId: string | null
@@ -180,6 +185,8 @@ export type Empire = {
   securityPct: number
   /** 0-100. Kept promises raise it, broken ones lower it. Low trust makes unrest rise faster. */
   trust: number
+  /** Political Capital. Earned only by kept promises. */
+  capital: number
   /** Promises kept and broken over the campaign. */
   promises: { kept: number; broken: number }
   /** Turns until the next classic AI redesign cycle (1oom ai_p2_countdown). */
@@ -478,6 +485,8 @@ export type Command =
   | { type: 'setSlider'; starId: string; slider: SliderId; value: number }
   | { type: 'toggleLock'; starId: string; slider: SliderId }
   | { type: 'electCandidate'; starId: string; candidateId: string }
+  | { type: 'backCandidate'; starId: string; candidateId: string }
+  | { type: 'rerollCandidates' | 'calmUnrest' | 'callSnapElection' | 'overruleLeader'; starId: string }
   | { type: 'setBuildDesign'; starId: string; designId: string }
   | { type: 'setReloc'; starId: string; destStarId: string | null }
   | { type: 'sendFleet'; fleetId: string; destStarId: string; ships: Record<string, number> }

@@ -412,7 +412,7 @@ button { cursor: pointer; }
 .leader-meter.power u { background: linear-gradient(90deg, #b87a1e, #ffd76a); }
 .leader-meter.unrest u { background: linear-gradient(90deg, #7d4a4a, #ff6b6b); }
 .leader-meter.unrest.hot b { color: var(--bad); }
-.revolt-warning { grid-column: 1 / -1; margin: 0; color: var(--bad); font-weight: 700; font-size: 0.82rem; }
+.leader-meter.unrest strong { color: var(--bad); }
 .alloc-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 36px 58px; gap: 0.35rem; align-items: center; font-size: 0.82rem; }
 .alloc-row b { text-align: right; font-weight: 600; }
 .alloc-row em { font-style: normal; font-size: 0.75rem; text-align: right; white-space: nowrap; color: var(--muted); }
@@ -473,6 +473,11 @@ button { cursor: pointer; }
   font-size: 0.78rem;
 }
 .candidate-id { display: grid; }
+.candidate-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.3rem; margin-top: auto; }
+.ballot-capital { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; font-size: 0.82rem; }
+.capital-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.3rem; }
+.capital-actions .btn { padding: 0.25rem 0.2rem; font-size: 0.78rem; }
+.capital-actions .btn.danger { border-color: var(--bad); color: var(--bad); }
 .double-edged { display: flex; gap: 0.35rem; align-items: center; color: #ffcf7a; font-size: 0.78rem; line-height: 1.2; }
 .double-edged svg { flex: none; width: 10px; height: 20px; color: #ff8a5c; }
 .candidate-id b { font-size: 1.02rem; overflow-wrap: anywhere; }
@@ -1290,7 +1295,6 @@ button { cursor: pointer; }
   .leader-meters { gap: 0.06rem 0.4rem; }
   .leader-meter { font-size: 0.62rem; gap: 0.02rem; }
   .leader-meter i { height: 4px; }
-  .revolt-warning { font-size: 0.66rem; }
   .alloc-row { grid-template-columns: 26px minmax(0, 1fr) 30px 50px; gap: 0.2rem; font-size: 0.66rem; }
   .alloc-row em { font-size: 0.62rem; }
   .alloc-bar { height: 6px; }
@@ -1312,7 +1316,10 @@ button { cursor: pointer; }
   .candidate-plan i { height: 14px; }
   .candidate-plan b { font-size: 0.62rem; }
   .candidate-trait { font-size: 0.6rem; }
-  .candidate-card .btn { min-height: 28px; }
+  .candidate-card .btn, .ballot-capital .btn { min-height: 28px; padding: 0 0.4rem; font-size: 0.72rem; }
+  .ballot-capital { font-size: 0.68rem; gap: 0.3rem; }
+  .capital-actions { gap: 0.2rem; }
+  .capital-actions .btn { min-height: 28px; padding: 0 0.15rem; font-size: 0.66rem; }
   .modal.war-room { width: calc(100% - 0.4rem); }
   .bar-badge { min-width: 0.95rem; margin-left: 0.15rem; padding: 0 0.15rem; font-size: 0.62rem; line-height: 0.95rem; }
   .target-bar { margin: 0.15rem 0; }

@@ -1,15 +1,18 @@
-import { CRIPPLE, PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID, type TraitDef } from '../data'
+import { BACKING_SUPPORT, CAPITAL_COST, CRIPPLE, PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID, type TraitDef } from '../data'
 import {
+  capitalBlock,
   colonyAt,
   goalText,
   leaderPower,
   legacyFor,
+  nextTerms,
   plannedAllocation,
   playerEmpire,
   reelectionOutlook,
   SLIDER_IDS,
   starById,
   termLength,
+  termsServed,
   type Candidate,
   type Colony,
   type Command,
@@ -31,12 +34,22 @@ function DoubleEdged() {
   return (
     <p className="double-edged" data-testid="double-edged">
       <svg viewBox="0 0 12 24" aria-hidden="true"><path d="M6 0 8 4v11h3v2H7v5H5v-5H1v-2h3V4z" fill="currentColor" /></svg>
-      <span><b>Double-edged sword.</b> A broken promise can cut {Math.round(CRIPPLE.maxPopLoss * 100)}% of max population for good.</span>
+      <span><b>Double-edged sword.</b> A kept promise earns double capital. A broken one can cut max population {Math.round(CRIPPLE.maxPopLoss * 100)}% for good.</span>
     </p>
   )
 }
 
-function CandidateCard({ candidate, index, onElect }: { candidate: Candidate; index: number; onElect: () => void }) {
+/** Raises a candidate's support, which makes his promise easier to keep. */
+function BackButton({ candidate, block, testId, onBack }: { candidate: Candidate; block: string | null; testId: string; onBack: () => void }) {
+  const done = candidate.backed > 0
+  return (
+    <button className="btn" data-testid={testId} disabled={done || block !== null} title={block ?? `Support +${BACKING_SUPPORT}: an easier promise`} onClick={onBack}>
+      {done ? 'Backed' : `Back (${CAPITAL_COST.back})`}
+    </button>
+  )
+}
+
+function CandidateCard({ candidate, index, block, onBack, onElect }: { candidate: Candidate; index: number; block: string | null; onBack: () => void; onElect: () => void }) {
   const platform = PLATFORM_BY_ID[candidate.platform]
   const plan = plannedAllocation(candidate)
   return (
@@ -61,40 +74,47 @@ function CandidateCard({ candidate, index, onElect }: { candidate: Candidate; in
         ))}
       </div>
       <p className="candidate-pitch">{platform.focus} <span className="muted">{platform.tradeoff}</span></p>
-      {candidate.goal ? <p className="candidate-goal">Promise: {goalText(candidate.goal)}</p> : null}
+      {candidate.goal ? <p className="candidate-goal">Promise: {goalText(candidate.goal)} <span className="muted">Support {candidate.support}</span></p> : null}
       {candidate.traits.map((id) => (
         <p key={id} className="candidate-trait"><b>{TRAIT_BY_ID[id].name}</b> {traitEffect(TRAIT_BY_ID[id])}</p>
       ))}
-      <button className="btn primary" data-testid={`elect-${index}`} onClick={onElect}>Elect</button>
+      <div className="candidate-actions">
+        <BackButton candidate={candidate} block={block} testId={`back-${index}`} onBack={onBack} />
+        <button className="btn primary" data-testid={`elect-${index}`} onClick={onElect}>Elect</button>
+      </div>
     </article>
   )
 }
 
 /** The sitting leader's offer: what one more term would bring, and what he leaves behind if he goes. */
-function ReelectStrip({ colony, trust, incumbent, onElect }: { colony: Colony; trust: number; incumbent: Candidate; onElect: () => void }) {
+function ReelectStrip({ colony, trust, incumbent, block, onBack, onElect }: { colony: Colony; trust: number; incumbent: Candidate; block: string | null; onBack: () => void; onElect: () => void }) {
   const leader = colony.leader
   if (!leader) return null
+  const served = termsServed(colony)
   const outlook = reelectionOutlook(colony, trust)
-  const legacy = Math.round(legacyFor(leader.terms) * 100)
+  const legacy = Math.round(legacyFor(served) * 100)
   const risk = Math.round(outlook.risk * 100)
   return (
     <section className="reelect-strip" data-testid="reelect-strip" style={{ ['--platform' as string]: PLATFORM_BY_ID[incumbent.platform].color }}>
       <img src={publicUrl(speciesPortrait(incumbent.face))} alt="" />
       <div className="reelect-id">
         <b>{incumbent.name}</b>
-        <span>{PLATFORM_BY_ID[incumbent.platform].name}, {leader.terms === 1 ? '1 term' : `${leader.terms} terms`} served</span>
+        <span>{PLATFORM_BY_ID[incumbent.platform].name}, {served === 1 ? '1 term' : `${served} terms`} served</span>
       </div>
       <div className="reelect-facts">
-        <span>Power <b className="good">{timesText(leaderPower(leader))} → {timesText(leaderPower({ quality: leader.quality, terms: leader.terms + 1 }))}</b></span>
+        <span>Power <b className="good">{timesText(leaderPower(leader))} → {timesText(leaderPower({ quality: leader.quality, terms: nextTerms(colony) }))}</b></span>
         <span>Unrest <b className={outlook.risk > 0 ? 'bad' : undefined}>{Math.round(colony.unrest)} → {Math.round(outlook.unrest)}</b></span>
         {colony.rebellionIn !== null
           ? <span className="bad">Revolt in {turnsText(colony.rebellionIn)} if he stays</span>
           : <span>Revolt risk <b className={risk > 0 ? 'bad' : undefined}>{risk}%</b></span>}
-        {incumbent.goal ? <span>Promise: {goalText(incumbent.goal)}</span> : null}
+        {incumbent.goal ? <span>Promise: {goalText(incumbent.goal)} <span className="muted">Support {incumbent.support}</span></span> : null}
         {incumbent.doubleEdged ? <span className="bad">Double-edged sword</span> : null}
         <span>{legacy > 0 ? `Retiring leaves +${legacy}% output` : 'No legacy until he serves 2 terms'}</span>
       </div>
-      <button className="btn primary" data-testid="reelect" onClick={onElect}>Re-elect</button>
+      <div className="candidate-actions">
+        <BackButton candidate={incumbent} block={block} testId="back-incumbent" onBack={onBack} />
+        <button className="btn primary" data-testid="reelect" onClick={onElect}>Re-elect</button>
+      </div>
     </section>
   )
 }
@@ -105,6 +125,13 @@ export function ElectionModal({ state, dispatch }: { state: GameState; dispatch:
   const colony = colonyAt(state, election.starId)
   const star = starById(state, election.starId)
   const waiting = state.electionQueue.length
+  const player = playerEmpire(state)
+  const backBlock = colony ? capitalBlock(state, colony, 'back') : null
+  const rerollBlock = colony ? capitalBlock(state, colony, 'reroll') : null
+  const back = (candidate: Candidate) => {
+    playSfx('click')
+    dispatch({ type: 'backCandidate', starId: election.starId, candidateId: candidate.id })
+  }
   const elect = (candidate: Candidate) => {
     playSfx('click')
     dispatch({ type: 'electCandidate', starId: election.starId, candidateId: candidate.id })
@@ -120,19 +147,36 @@ export function ElectionModal({ state, dispatch }: { state: GameState; dispatch:
               {waiting > 0 ? ` · ${waiting} more to vote` : ''}
             </span>
           ) : null}
+          <div className="ballot-capital">
+            <span>Capital <b data-testid="ballot-capital">{player.capital}</b></span>
+            <button
+              className="btn"
+              data-testid="reroll"
+              disabled={rerollBlock !== null}
+              title={rerollBlock ?? 'Three new candidates'}
+              onClick={() => {
+                playSfx('click')
+                dispatch({ type: 'rerollCandidates', starId: election.starId })
+              }}
+            >
+              New candidates ({CAPITAL_COST.reroll})
+            </button>
+          </div>
         </header>
         {election.outgoing ? (
           <p className={`election-outgoing ${election.outgoing.kept ? 'kept' : 'broken'}`}>
             {election.outgoing.name} {election.outgoing.kept ? 'kept' : 'broke'} a promise: {election.outgoing.goal}.{verdictText(election.outgoing)}
           </p>
         ) : null}
-        {colony && election.incumbent ? <ReelectStrip colony={colony} trust={playerEmpire(state).trust} incumbent={election.incumbent} onElect={() => elect(election.incumbent!)} /> : null}
+        {colony && election.incumbent ? <ReelectStrip colony={colony} trust={player.trust} incumbent={election.incumbent} block={backBlock} onBack={() => back(election.incumbent!)} onElect={() => elect(election.incumbent!)} /> : null}
         <div className="candidate-grid">
           {election.candidates.map((candidate, index) => (
             <CandidateCard
               key={candidate.id}
               candidate={candidate}
               index={index}
+              block={backBlock}
+              onBack={() => back(candidate)}
               onElect={() => elect(candidate)}
             />
           ))}

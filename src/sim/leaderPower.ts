@@ -13,6 +13,16 @@ export function leaderPower(leader: Track): number {
   return isOutlier(leader) ? base * Math.pow(OUTLIER_GROWTH, Math.max(0, leader.terms - 1)) : base
 }
 
+/** The term a re-elected leader would start. A term cut short by a snap vote does not count, so it cannot rush the bonus. */
+export function nextTerms(colony: Pick<Colony, 'leader' | 'snapVote'>): number {
+  return colony.leader ? colony.leader.terms + (colony.snapVote ? 0 : 1) : 1
+}
+
+/** Full terms behind the sitting leader when his ballot opens. */
+export function termsServed(colony: Pick<Colony, 'leader' | 'snapVote'>): number {
+  return nextTerms(colony) - 1
+}
+
 /** `raw` is what the leader and past legacies add up to; `value` is what the planet gets after the safety cap. */
 export function planetPower(colony: Pick<Colony, 'leader' | 'legacy'>): { raw: number; value: number } {
   const raw = (colony.leader ? leaderPower(colony.leader) : 1) * (1 + colony.legacy)

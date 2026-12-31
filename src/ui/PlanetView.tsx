@@ -114,7 +114,7 @@ export function PlanetView({
                 <span>Production {Math.floor(colonyNet(state, colony))} / {Math.floor(colonyGross(state, colony))} BC</span>
                 <span>Waste {Math.floor(colony.waste)} · {colony.waste > 0 ? 'polluted' : 'clean'}</span>
               </div>
-              <LeaderCard state={state} colony={colony} budget={budget} />
+              <LeaderCard state={state} colony={colony} budget={budget} dispatch={dispatch} />
               <label className="build-row">Build
                 <select value={colony.buildDesignId} onChange={(e) => dispatch({ type: 'setBuildDesign', starId, designId: e.target.value })}>
                   {player.designs.map((design) => <option key={design.id} value={design.id}>{design.name}</option>)}

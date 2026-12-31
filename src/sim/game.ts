@@ -16,6 +16,7 @@ import {
   proposeTreaty,
   threaten,
 } from './diplomacy'
+import { spendPlayerCapital } from './capital'
 import { electCandidate, migrateToElections } from './elections'
 import { finishSabotage, finishSteal, setSpyMission, setSpySpend, skipCovert } from './espionage'
 import { ackGnn } from './events'
@@ -40,7 +41,7 @@ import {
 } from './combat'
 import { Rng } from './rng'
 import type { Command, GameState, NewGameOptions } from './types'
-import { MAX_DESIGNS, STARTING_TECH_IDS, TECH_FIELD_IDS, TRUST, startingTech } from '../data'
+import { CAPITAL, MAX_DESIGNS, STARTING_TECH_IDS, TECH_FIELD_IDS, TRUST, startingTech } from '../data'
 
 export function createGame(options: NewGameOptions): GameState {
   return generateGame(options)
@@ -79,6 +80,21 @@ export function applyCommand(state: GameState, command: Command): GameState {
     }
     case 'electCandidate':
       electCandidate(next, command.starId, command.candidateId)
+      return next
+    case 'backCandidate':
+      spendPlayerCapital(next, 'back', command.starId, command.candidateId)
+      return next
+    case 'rerollCandidates':
+      spendPlayerCapital(next, 'reroll', command.starId)
+      return next
+    case 'calmUnrest':
+      spendPlayerCapital(next, 'calm', command.starId)
+      return next
+    case 'callSnapElection':
+      spendPlayerCapital(next, 'snap', command.starId)
+      return next
+    case 'overruleLeader':
+      spendPlayerCapital(next, 'overrule', command.starId)
       return next
     case 'setBuildDesign': {
       const colony = colonyAt(next, command.starId)
@@ -393,24 +409,32 @@ export function deserializeGame(raw: string): GameState | null {
       colony.unrest ??= 0
       colony.rebellionIn ??= null
       colony.legacy ??= 0
+      colony.snapVote ??= false
       if (colony.leader) {
         colony.leader.terms ??= 1
         colony.leader.doubleEdged ??= false
+        colony.leader.backed ??= 0
         colony.leader.termTurns ??= termLength(colony.pop)
       }
     }
     for (const election of [parsed.pendingElection, ...(parsed.electionQueue ?? [])]) {
       if (!election) continue
       election.incumbent ??= null
-      for (const candidate of election.candidates) candidate.doubleEdged ??= false
+      election.rerolls ??= 0
+      for (const candidate of election.candidates) {
+        candidate.doubleEdged ??= false
+        candidate.backed ??= 0
+      }
       if (election.outgoing) {
         election.outgoing.trust ??= 0
         election.outgoing.scar ??= 0
+        election.outgoing.capital ??= 0
       }
     }
     for (const empire of parsed.empires ?? []) {
       empire.intel ??= {}
       empire.trust ??= TRUST.start
+      empire.capital ??= CAPITAL.start
       empire.promises ??= { kept: 0, broken: 0 }
       empire.aiDesignCountdown ??= 12
       grantStartingTechs(empire)

@@ -119,7 +119,7 @@ prosperity as brighter city lights, enemy spies as a red blip in orbit, the lead
 - `src/sim/` stays pure: no Three.js, React, DOM, `Math.random` or `Date.now`.
 - All election randomness uses the game's seeded RNG stored in `GameState`.
 - Every player action is a `Command` handled by `applyCommand`. New commands at minimum:
-  `electCandidate`, `rerollCandidates` (Phase 3: `callSnapElection`, `spendPoliticalCapital`).
+  `electCandidate`; since Phase 3 also `backCandidate`, `rerollCandidates`, `calmUnrest`, `callSnapElection`, `overruleLeader`.
 - An unresolved election blocks Next Turn, the same way pending battles do.
 - Computer empires use the same election rules (they pick a candidate instead of setting sliders).
 - Save format: bump save version 3 -> 4 and add a migration that gives existing colonies a default
@@ -197,7 +197,7 @@ Built in this order, one commit each. Work stops after (c) for a playtest.
 - [x] 0. Groundwork: fair promises, revolt fix for odd populations, election soak test.
 - [x] a. Outlier leaders, unrest, telegraphed rebellion, legacy bonus.
 - [x] b. Trust, failure penalties, double-edged candidates.
-- [ ] c. Political Capital, snap elections, rerolls, overrule.
+- [x] c. Political Capital, snap elections, rerolls, overrule.
 - [ ] d. Loyalty tied into espionage.
 - [ ] e. Diegetic planet UI.
 - [ ] f. Quirks.
@@ -247,7 +247,13 @@ empires follow the same rules.
 - Earned only by keeping a promise: 1 point per 5 turns of the term. Starts at 0, holds at most 20, never refills by itself.
 - Costs: back a candidate 2 (+15 support), reroll the ballot 2, calm a planet 3 (-20 unrest), snap election 4, overrule 5.
 - Overrule removes the leader at once. A Caretaker runs the planet until the scheduled vote.
-- Snap elections count toward the cap of 2 elections per turn.
+- Snap elections are held at the end of the turn they are called and count toward the cap of 2 elections per turn.
+- A snap vote drops an unfinished promise without a penalty; one already kept still pays. The cut term does not count as
+  served, so snap votes cannot rush an outlier's bonus or a legacy.
+- Backing works once per candidate per ballot. Calming a planet to 60 or less calls off a brewing revolt. Overruling
+  halves unrest, calls off the revolt, and leaves no legacy.
+- Computer empires calm a brewing revolt if they can afford it, otherwise overrule. With spare points they back weak
+  winners, and with 8 or more they accept up to a 15% revolt risk to keep an outlier. They do not reroll or call snap votes.
 
 **Steps d to f (after the playtest)**
 - d) Saboteurs prefer disloyal leaders and do better against them, and average loyalty slightly shifts technology theft.

@@ -1,7 +1,7 @@
 import { REVOLT_RISK, REVOLT_WARNING_TURNS, TRUST, TRUST_UNREST, UNREST_MAX, UNREST_PER_EXTRA_TERM } from '../data'
 import { seatCaretaker } from './elections'
 import { enqueueNews } from './events'
-import { isOutlier } from './leaderPower'
+import { isOutlier, nextTerms } from './leaderPower'
 import { termLength } from './platforms'
 import { colonyRebelling, empireById, revoltSize } from './query'
 import type { Rng } from './rng'
@@ -31,7 +31,7 @@ export function revoltRisk(unrest: number, leader: Track & Pick<Leader, 'termTur
 
 /** What one more term with the sitting leader looks like: unrest at the end, and the chance of a revolt warning on the way. */
 export function reelectionOutlook(colony: Colony, trust: number): { unrest: number; risk: number } {
-  const leader = { quality: colony.leader?.quality ?? 1, terms: (colony.leader?.terms ?? 0) + 1, termTurns: termLength(colony.pop) }
+  const leader = { quality: colony.leader?.quality ?? 1, terms: nextTerms(colony), termTurns: termLength(colony.pop) }
   let unrest = colony.unrest
   let calm = colony.rebellionIn === null ? 1 : 0
   for (let turn = 0; turn < leader.termTurns; turn += 1) {

@@ -1,4 +1,5 @@
 import {
+  CAPITAL,
   clampOpponents,
   EMPIRE_COLORS,
   ENVIRONMENT_DEFS,
@@ -243,6 +244,7 @@ function makeEmpire(id: string, raceId: RaceId, color: string, leaderName: strin
     objective: isPlayer ? 'diplomat' : pickFromTable(rng, RACE_OBJECTIVE_TABLE[raceId], 'expansionist'),
     securityPct: isPlayer ? 0 : 4,
     trust: TRUST.start,
+    capital: CAPITAL.start,
     promises: { kept: 0, broken: 0 },
   }
 }
