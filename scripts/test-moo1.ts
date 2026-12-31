@@ -38,6 +38,7 @@ import {
 } from '../src/sim/index.ts'
 import { Rng } from '../src/sim/rng.ts'
 import { rebalanceSliders } from '../src/sim/colony.ts'
+import { clearBlocks, withoutLeaders } from '../src/sim/__tests__/helpers.ts'
 
 function assert(cond: unknown, message: string): asserts cond {
   if (!cond) throw new Error(message)
@@ -125,7 +126,7 @@ rebalanceSliders(locked, 'tech', 50)
 assert(locked.sliders.eco === home.sliders.eco || locked.locks.eco, 'locked eco stays put')
 assert(sliderSum(locked) === 100, 'locked rebalance stays at 100')
 
-let state = applyCommand(game, { type: 'setSlider', starId: home.starId, slider: 'ship', value: 20 })
+let state = applyCommand(withoutLeaders(structuredClone(game)), { type: 'setSlider', starId: home.starId, slider: 'ship', value: 20 })
 assert(sliderSum(colonyAt(state, home.starId)!) === 100, 'command slider rebalance')
 
 const raw = serializeGame(state)
@@ -223,50 +224,10 @@ let soak = createGame({
   leaderName: 'Chancellor',
   homeworldName: 'Terra',
 })
-function clearBlocks(current: typeof soak): typeof soak {
-  let next = current
-  let guard = 0
-  while (
-    guard < 40 &&
-    (next.pendingColonize ||
-      next.pendingBattle ||
-      next.pendingBattleReport ||
-      next.pendingBombard ||
-      next.pendingInvasion ||
-      next.pendingTech ||
-      next.pendingSalvage ||
-      next.pendingAudience ||
-      next.pendingCouncil ||
-      next.pendingCouncilVerdict ||
-      next.pendingGnn ||
-      next.pendingSpy ||
-      next.pendingSabotage ||
-      next.pendingSteal)
-  ) {
-    guard += 1
-    if (next.pendingTech) next = applyCommand(next, { type: 'ackTech' })
-    else if (next.pendingSalvage) next = applyCommand(next, { type: 'ackSalvage' })
-    else if (next.pendingBattle && !next.pendingBattle.done) next = applyCommand(next, { type: 'combatResolve' })
-    else if (next.pendingBattleReport) next = applyCommand(next, { type: 'ackBattleReport' })
-    else if (next.pendingBombard) next = applyCommand(next, { type: 'bombard', accept: false })
-    else if (next.pendingInvasion) next = applyCommand(next, { type: 'ackInvasion' })
-    else if (next.pendingColonize) next = applyCommand(next, { type: 'colonize', accept: true })
-    else if (next.pendingSteal) next = applyCommand(next, { type: 'skipCovert' })
-    else if (next.pendingSabotage) next = applyCommand(next, { type: 'skipCovert' })
-    else if (next.pendingSpy) next = applyCommand(next, { type: 'ackSpy' })
-    else if (next.pendingGnn) next = applyCommand(next, { type: 'ackGnn' })
-    else if (next.pendingAudience) next = applyCommand(next, { type: 'answerAudience', accept: false })
-    else if (next.pendingCouncil) next = applyCommand(next, { type: 'voteCouncil', candidateId: null })
-    else if (next.pendingCouncilVerdict) next = applyCommand(next, { type: 'councilVerdict', accept: false })
-  }
-  return next
-}
-
 for (let turn = 0; turn < 100; turn += 1) {
   soak = clearBlocks(soak)
   const playerHome = soak.colonies.find((colony) => colony.ownerId === soak.playerId)
   if (playerHome) {
-    soak = applyCommand(soak, { type: 'setSlider', starId: playerHome.starId, slider: 'ind', value: 55 })
     soak = applyCommand(soak, { type: 'setBuildDesign', starId: playerHome.starId, designId: turn % 7 === 0 ? 'colony' : 'scout' })
   }
   const fleet = soak.fleets.find((item) => item.ownerId === soak.playerId && item.starId && (item.ships.scout ?? 0) > 0)
@@ -280,7 +241,7 @@ for (let turn = 0; turn < 100; turn += 1) {
 }
 assert(soak.turn === 101, '100 turns advanced')
 assert(soak.colonies.some((colony) => colony.ownerId !== soak.playerId) || soak.winnerId, 'campaign still resolved')
-assert(soak.version === 3, 'save schema is v3')
+assert(soak.version === 4, 'save schema is v4')
 assert(soak.stars.some((star) => star.name === 'Aethelgard'), 'ancient homeworld is placed')
 
 const soakSeeds = [11, 42, 99, 1234, 7777]
@@ -307,7 +268,6 @@ for (const seed of soakSeeds) {
     if (campaign.winnerId) break
     const playerHome = campaign.colonies.find((colony) => colony.ownerId === campaign.playerId)
     if (playerHome) {
-      campaign = applyCommand(campaign, { type: 'setSlider', starId: playerHome.starId, slider: 'ship', value: 35 })
       campaign = applyCommand(campaign, { type: 'setBuildDesign', starId: playerHome.starId, designId: turn % 6 === 0 ? 'colony' : 'scout' })
     }
     const fleet = campaign.fleets.find((item) => item.ownerId === campaign.playerId && item.starId && ((item.ships.scout ?? 0) > 0 || (item.ships.colony ?? 0) > 0))

@@ -3,10 +3,11 @@ import { playerColonizeReady, runAi, tryAiColonizeAll } from './ai'
 import { compactCampaign, sanitizeOrphanShips } from './aiScrap'
 import { canOfferOrbitalBombardment, resolveBombardment } from './bombard'
 import { autoResolveBattle, combatShips, createBattle } from './combat'
-import { autoReserveEco, foundColony, resolveColony } from './colony'
+import { foundColony, resolveColony } from './colony'
 import { defaultColonyName, sanitizeColonyName } from './colonyName'
 import { checkVictory, openCouncil, shouldConveneCouncil } from './council'
 import { runAiDiplomacy, tickTrade, tickTreaties, tradeIncome, updateContact } from './diplomacy'
+import { applyPlatforms, runElections, seatCaretaker } from './elections'
 import { collectCovertCosts, resolveSpies, runAiSpies } from './espionage'
 import { flushGnn, maybeDiplomaticNews, tickGnn } from './events'
 import { exploreArrivals, moveFleets } from './fleet'
@@ -55,6 +56,7 @@ export function turnBlocker(state: GameState): string | null {
   if (state.pendingSabotage) return 'pendingSabotage'
   if (state.pendingSteal) return 'pendingSteal'
   if (state.winnerId) return 'winnerId'
+  if (state.pendingElection) return 'pendingElection'
   if (state.midTurn) return 'midTurn'
   return null
 }
@@ -231,7 +233,9 @@ function openEncounters(state: GameState): boolean {
   return Boolean(state.pendingBattle || state.pendingBombard || state.pendingInvasion)
 }
 
+/** Every turn ends here, including turns interrupted by a battle, so elections are held here and not in `endTurn`. */
 function finishTurn(state: GameState): GameState {
+  applyPlatforms(state)
   resolveColonies(state)
   const rng = new Rng(state.rngState)
   for (const empire of state.empires) advanceEmpireResearch(state, empire, rng)
@@ -261,6 +265,7 @@ function finishTurn(state: GameState): GameState {
     })
   }
   if (shouldConveneCouncil(state)) openCouncil(state, rng)
+  runElections(state, rng)
   state.rngState = rng.state
   flushGnn(state)
   if (!state.pendingSpy && state.spyQueue.length > 0) state.pendingSpy = state.spyQueue.shift() ?? null
@@ -327,7 +332,9 @@ export function acceptColonize(state: GameState, accept: boolean, name?: string)
   const empire = empireById(next, next.playerId)!
   const colonyName = sanitizeColonyName(name, defaultColonyName(star.name))
   const founded = foundColony(next, star.id, empire.id, colonyName)
-  autoReserveEco(next, founded)
+  const rng = new Rng(next.rngState)
+  seatCaretaker(next, founded, rng)
+  next.rngState = rng.state
   fleet.ships.colony = Math.max(0, (fleet.ships.colony ?? 1) - 1)
   next.events.push({
     id: `founded-${next.turn}-${star.id}`,

@@ -3,8 +3,10 @@ import type {
   EnvironmentId,
   GalaxySize,
   GnnEventKind,
+  GoalKind,
   Objective,
   Personality,
+  PlatformId,
   RaceId,
   HullId,
   ShipDesign,
@@ -16,6 +18,7 @@ import type {
   TechField,
   TechNotice,
   TechState,
+  TraitId,
 } from '../data'
 
 export type SliderId = 'ship' | 'def' | 'ind' | 'eco' | 'tech'
@@ -40,6 +43,37 @@ export type Star = {
   planet: Planet | null
   inNebula: boolean
   orion: boolean
+}
+
+export type LeaderGoal = { kind: GoalKind; target: number }
+
+export type Candidate = {
+  id: string
+  /** Name, title, and bio are flavor only. */
+  name: string
+  title: string
+  bio: string
+  /** Placeholder art: which race's portrait to show. No effect on play. */
+  face: RaceId
+  platform: PlatformId
+  traits: TraitId[]
+  /** Support, loyalty, and quality are rolled and saved now, but nothing reads them until Phase 3. */
+  support: number
+  loyalty: number
+  quality: number
+  goal: LeaderGoal | null
+}
+
+export type Leader = Candidate & {
+  shipsBuilt: number
+  researchDone: number
+}
+
+export type Election = {
+  starId: string
+  home: boolean
+  candidates: Candidate[]
+  outgoing: { name: string; goal: string; kept: boolean } | null
 }
 
 export type Colony = {
@@ -67,8 +101,12 @@ export type Colony = {
   upgradePaid: number
   atmoPaid: number
   soilPaid: number
+  /** Set every turn from the leader's platform while `leader` is not null. */
   sliders: Record<SliderId, number>
   locks: Record<SliderId, boolean>
+  leader: Leader | null
+  /** The vote is due once `turn` reaches this. Null means the colony holds no elections. */
+  nextElectionTurn: number | null
   buildDesignId: string
   shipProgress: number
   relocStarId: string | null
@@ -104,6 +142,8 @@ export type Empire = {
   name: string
   leaderName: string
   homeworldName: string
+  /** The home planet, whose ballot can carry home-only platforms. */
+  homeStarId: string | null
   color: string
   isPlayer: boolean
   treasury: number
@@ -121,8 +161,6 @@ export type Empire = {
   aiDesignTechKey?: string
   aiDesignsCreated?: number
   aiDesignsScrapped?: number
-  /** Turns until the next colony-slider rebalance (1oom ai_p3_countdown). */
-  aiSliderCountdown?: number
 }
 
 export type GameEvent = {
@@ -356,7 +394,7 @@ export type SabotagePick = {
 export type VictoryKind = 'diplomatic' | 'conquest' | 'defeat' | 'councilLoss'
 
 export type GameState = {
-  version: 3
+  version: 4
   seed: number
   rngState: number
   turn: number
@@ -395,6 +433,8 @@ export type GameState = {
   pendingSabotage: SabotagePick | null
   pendingSteal: { targetId: string; fields: TechField[] } | null
   council: { convened: boolean; lastYear: number }
+  pendingElection: Election | null
+  electionQueue: Election[]
   finalWar: boolean
   guardianAlive: boolean
   ancientStarId: string | null
@@ -408,6 +448,7 @@ export type Command =
   | { type: 'selectStar'; starId: string | null }
   | { type: 'setSlider'; starId: string; slider: SliderId; value: number }
   | { type: 'toggleLock'; starId: string; slider: SliderId }
+  | { type: 'electCandidate'; starId: string; candidateId: string }
   | { type: 'setBuildDesign'; starId: string; designId: string }
   | { type: 'setReloc'; starId: string; destStarId: string | null }
   | { type: 'sendFleet'; fleetId: string; destStarId: string; ships: Record<string, number> }

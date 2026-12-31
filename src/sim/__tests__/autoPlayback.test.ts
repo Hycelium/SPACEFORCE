@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { applyCommand, createGame } from '../index'
+import { applyCommand } from '../index'
 import type { GameState } from '../types'
+import { createLeaderlessGame as createGame } from './helpers'
 
 function campaign(seed = 21): GameState {
   const state = createGame({

@@ -15,6 +15,7 @@ import {
   proposeTreaty,
   threaten,
 } from './diplomacy'
+import { electCandidate, migrateToElections } from './elections'
 import { finishSabotage, finishSteal, setSpyMission, setSpySpend, skipCovert } from './espionage'
 import { ackGnn } from './events'
 import { castPlayerVote, resolveCouncilVerdict } from './council'
@@ -35,6 +36,7 @@ import {
   activateSpecial,
   waitStack,
 } from './combat'
+import { Rng } from './rng'
 import type { Command, GameState, NewGameOptions } from './types'
 import { MAX_DESIGNS, STARTING_TECH_IDS, TECH_FIELD_IDS, startingTech } from '../data'
 
@@ -61,7 +63,8 @@ export function applyCommand(state: GameState, command: Command): GameState {
       return next
     case 'setSlider': {
       const colony = colonyAt(next, command.starId)
-      if (colony && colony.ownerId === next.playerId && !colony.locks[command.slider]) {
+      // A leader owns the sliders of the colony it runs.
+      if (colony && colony.ownerId === next.playerId && !colony.leader && !colony.locks[command.slider]) {
         rebalanceSliders(colony, command.slider, command.value)
         if (command.slider !== 'eco') autoReserveEco(next, colony)
       }
@@ -69,9 +72,12 @@ export function applyCommand(state: GameState, command: Command): GameState {
     }
     case 'toggleLock': {
       const colony = colonyAt(next, command.starId)
-      if (colony && colony.ownerId === next.playerId) colony.locks[command.slider] = !colony.locks[command.slider]
+      if (colony && colony.ownerId === next.playerId && !colony.leader) colony.locks[command.slider] = !colony.locks[command.slider]
       return next
     }
+    case 'electCandidate':
+      electCandidate(next, command.starId, command.candidateId)
+      return next
     case 'setBuildDesign': {
       const colony = colonyAt(next, command.starId)
       const empire = empireById(next, next.playerId)
@@ -345,7 +351,8 @@ export function serializeGame(state: GameState): string {
 export function deserializeGame(raw: string): GameState | null {
   try {
     const parsed = JSON.parse(raw) as GameState
-    if (parsed?.version !== 3 || !Array.isArray(parsed.stars) || !Array.isArray(parsed.empires)) return null
+    const savedVersion: number = parsed?.version
+    if ((savedVersion !== 3 && savedVersion !== 4) || !Array.isArray(parsed.stars) || !Array.isArray(parsed.empires)) return null
     parsed.settledStars ??= []
     parsed.techQueue ??= []
     parsed.pendingSalvage ??= null
@@ -379,7 +386,6 @@ export function deserializeGame(raw: string): GameState | null {
     for (const empire of parsed.empires ?? []) {
       empire.intel ??= {}
       empire.aiDesignCountdown ??= 12
-      empire.aiSliderCountdown ??= 8
       grantStartingTechs(empire)
     }
     if (parsed.pendingTech && STARTING_TECH_IDS.includes(parsed.pendingTech.id)) {
@@ -391,6 +397,13 @@ export function deserializeGame(raw: string): GameState | null {
       if (!empire) continue
       colony.factoryControls ??= 0
       colony.baseFit ??= 0
+    }
+    // Must run before sanitizeLoadedGame, which can finish an interrupted turn.
+    if (savedVersion === 3) {
+      const rng = new Rng(parsed.rngState)
+      migrateToElections(parsed, rng)
+      parsed.rngState = rng.state
+      parsed.version = 4
     }
     const extra = parsed as GameState & Record<string, unknown>
     delete extra.zoom
@@ -407,6 +420,7 @@ export function deserializeGame(raw: string): GameState | null {
   }
 }
 
+/** The pre-slot save key. Keep the name: `saveSlots.ts` imports old campaigns from it. */
 export const SAVE_KEY = 'spaceforce-moo1-save-v3'
 
 export { MAX_DESIGNS }

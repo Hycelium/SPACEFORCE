@@ -4,11 +4,10 @@ import {
   colonyAt,
   colonyNet,
   colonyRebelling,
-  createGame,
   resolveRebellion,
-  turnBlocker,
 } from '../index'
 import type { Colony, GameState } from '../types'
+import { clearBlocks, createLeaderlessGame as createGame } from './helpers'
 
 function game(seed = 41): GameState {
   return createGame({
@@ -21,30 +20,6 @@ function game(seed = 41): GameState {
     leaderName: 'Chancellor',
     homeworldName: 'Terra',
   })
-}
-
-function clearBlocks(current: GameState): GameState {
-  let next = current
-  let guard = 0
-  while (guard < 40 && turnBlocker(next)) {
-    guard += 1
-    const blocker = turnBlocker(next)
-    if (blocker === 'pendingTech') next = applyCommand(next, { type: 'ackTech' })
-    else if (blocker === 'pendingSalvage') next = applyCommand(next, { type: 'ackSalvage' })
-    else if (blocker === 'pendingBattle') next = applyCommand(next, { type: 'combatResolve' })
-    else if (blocker === 'pendingBattleReport') next = applyCommand(next, { type: 'ackBattleReport' })
-    else if (blocker === 'pendingBombard') next = applyCommand(next, { type: 'bombard', accept: false })
-    else if (blocker === 'pendingInvasion') next = applyCommand(next, { type: 'ackInvasion' })
-    else if (blocker === 'pendingColonize') next = applyCommand(next, { type: 'colonize', accept: true })
-    else if (blocker === 'pendingSteal' || blocker === 'pendingSabotage') next = applyCommand(next, { type: 'skipCovert' })
-    else if (blocker === 'pendingSpy') next = applyCommand(next, { type: 'ackSpy' })
-    else if (blocker === 'pendingAudience') next = applyCommand(next, { type: 'answerAudience', accept: false })
-    else if (blocker === 'pendingGnn') next = applyCommand(next, { type: 'ackGnn' })
-    else if (blocker === 'pendingCouncil') next = applyCommand(next, { type: 'voteCouncil', candidateId: null })
-    else if (blocker === 'pendingCouncilVerdict') next = applyCommand(next, { type: 'councilVerdict', accept: false })
-    else break
-  }
-  return next
 }
 
 function endTurn(state: GameState): GameState {
@@ -140,7 +115,8 @@ describe('colony rebellion', () => {
     const before = colony.rebels
     expect(colonyRebelling(colony)).toBe(true)
 
-    const report = resolveRebellion(state, colony.starId, state.playerId, 1)
+    // Five troops, not one: a lone soldier only has a coin flip to kill anyone before he falls.
+    const report = resolveRebellion(state, colony.starId, state.playerId, 5)
     expect(report.rebellion).toBe(true)
     expect(report.captured).toBe(false)
     expect(colony.rebels).toBeLessThan(before)

@@ -10,7 +10,8 @@ const HELP: Record<string, { title: string; lines: string[] }> = {
   game: {
     title: 'Control Screen',
     lines: [
-      'Click a star to inspect it. View or the planet preview opens Planet View. Friendly colonies keep the five sliders, TRANS, RELOC, and RESERVE.',
+      'Click a star to inspect it. View or the planet preview opens Planet View. Friendly colonies show their leader, plus Build, TRANS, RELOC, and RESERVE.',
+      'Each colony elects a leader whose platform sets its spending. Pick one of three candidates; Next Turn waits for your vote. Bigger colonies vote more often.',
       'Planets lists your colonies. Click a row or View to open Planet View. Map jumps to that star. ‹ › cycle colonies.',
       'Select orbiting ships to open Fleet Deployment. Green lines are in range. Recall or redirect fleets in transit.',
       'Enter or Space advances Next Turn when no modal is open.',

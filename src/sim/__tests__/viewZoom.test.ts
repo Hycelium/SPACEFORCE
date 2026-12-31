@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { applyCommand, createGame, deserializeGame, serializeGame } from '../index'
+import { applyCommand, deserializeGame, serializeGame } from '../index'
+import { createLeaderlessGame as createGame } from './helpers'
 import {
   clampCombatZoom,
   clampGalaxyDistance,

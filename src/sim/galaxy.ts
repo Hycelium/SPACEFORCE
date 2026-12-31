@@ -21,9 +21,10 @@ import {
   type SpecialId,
   type StarColor,
 } from '../data'
-import { autoReserveEco, defaultLocks, defaultSliders, foundColony } from './colony'
+import { defaultLocks, defaultSliders, foundColony } from './colony'
 import { starterDesigns } from './design'
 import { emptyLink, linkKey } from './diplomacy'
+import { openFirstElections } from './elections'
 import { placeAncientHome } from './orion'
 import { rollTechTree } from './research'
 import { dist, refreshExplored } from './query'
@@ -228,6 +229,7 @@ function makeEmpire(id: string, raceId: RaceId, color: string, leaderName: strin
     name: race.name,
     leaderName,
     homeworldName,
+    homeStarId: null,
     color,
     isPlayer,
     treasury: 50,
@@ -277,6 +279,7 @@ export function generateGame(options: NewGameOptions): GameState {
     colony.factories = 30
     colony.buildDesignId = 'scout'
     colony.justColonized = false
+    empire.homeStarId = star.id
     empire.explored.push(star.id)
     for (const other of stars) {
       if (dist(star, other) <= 3.2 && !empire.explored.includes(other.id)) empire.explored.push(other.id)
@@ -311,7 +314,7 @@ export function generateGame(options: NewGameOptions): GameState {
 
   const playerHome = homes[0]
   const state: GameState = {
-    version: 3,
+    version: 4,
     seed,
     rngState: rng.state,
     turn: 1,
@@ -350,6 +353,8 @@ export function generateGame(options: NewGameOptions): GameState {
     pendingSabotage: null,
     pendingSteal: null,
     council: { convened: false, lastYear: 0 },
+    pendingElection: null,
+    electionQueue: [],
     finalWar: false,
     guardianAlive: true,
     ancientStarId: null,
@@ -360,7 +365,8 @@ export function generateGame(options: NewGameOptions): GameState {
   }
   placeAncientHome(state, rng)
   refreshExplored(state)
-  for (const colony of state.colonies) autoReserveEco(state, colony)
+  // Last, so election rolls never change the map a seed produces.
+  openFirstElections(state, rng)
   state.rngState = rng.state
   return state
 }

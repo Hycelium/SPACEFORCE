@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   BANNER_COLORS,
+  PLATFORM_BY_ID,
   clampOpponents,
   DIFFICULTIES,
   ENVIRONMENT_DEFS,
@@ -26,7 +27,6 @@ import {
   unlockAudio,
 } from './audio/sfx'
 import {
-  SLIDER_IDS,
   applyCommand,
   canColonize,
   canReach,
@@ -55,7 +55,6 @@ import {
   type BombardReport,
   type Command,
   type GameState,
-  type SliderId,
 } from './sim'
 import { GalaxyCanvas } from './ui/GalaxyCanvas'
 import { TechScreen } from './ui/TechScreen'
@@ -69,7 +68,6 @@ import { isInvasionSceneEnabled, setInvasionSceneEnabled } from './ui/invasionSc
 import { PlanetPreview } from './ui/PlanetPreview'
 import { PlanetShowcase } from './ui/PlanetShowcase'
 import { PlanetView } from './ui/PlanetView'
-import { previewColonyReadout } from './ui/colonyPreview'
 import { FleetScreen } from './ui/FleetScreen'
 import { ShipPreview3D } from './ui/ShipPreview3D'
 import { inspectDesign, previewDesignId } from './ui/shipReadout'
@@ -82,7 +80,8 @@ import { campaignNotice } from './ui/campaignNotice'
 import { enterImmersive, isTouchDevice, toggleFullscreen } from './ui/fullscreen'
 import { BUILD_ID } from './ui/buildId'
 import { HelpOverlay } from './ui/HelpOverlay'
-import { LockToggle } from './ui/LockToggle'
+import { ElectionModal } from './ui/ElectionModal'
+import { LeaderCard } from './ui/LeaderCard'
 import { SaveLoadScreen } from './ui/SaveLoadScreen'
 import { hasAnySave, migrateLegacySave, readLatestSave, writeAutosave } from './ui/saveSlots'
 import type { GalaxyHit } from './render/galaxyView'
@@ -92,8 +91,6 @@ const InvasionCinema = lazy(() => import('./ui/InvasionCinema').then((mod) => ({
 
 type Screen = 'menu' | 'setup' | 'game'
 type Overlay = null | 'game' | 'design' | 'fleet' | 'map' | 'races' | 'planets' | 'tech' | 'library' | 'planet' | 'save' | 'load' | 'reloc' | 'trans' | 'colonize'
-
-const SLIDER_LABEL: Record<SliderId, string> = { ship: 'Ship', def: 'Def', ind: 'Ind', eco: 'Eco', tech: 'Tech' }
 
 function helpScreenFor(opts: {
   screen: 'menu' | 'setup' | 'game'
@@ -249,6 +246,7 @@ export default function App() {
           return
         }
         if (state?.pendingCouncil || state?.pendingCouncilVerdict || state?.winnerId) return
+        if (state && turnBlocker(state) === 'pendingElection') return
         if (overlay === 'reloc' || overlay === 'trans') {
           setOverlay(planetView ? 'planet' : null)
           return
@@ -272,6 +270,8 @@ export default function App() {
         return
       }
       if (typing(event)) return
+      // Leave Enter and Space to the ballot's own buttons.
+      if (state && turnBlocker(state) === 'pendingElection') return
       if ((event.key === '+' || event.key === '=' || event.key === '-' || event.key === '_') && screen === 'game' && !state?.pendingBattle) {
         event.preventDefault()
         galaxyZoom.current?.(event.key === '-' || event.key === '_' ? -1 : 1)
@@ -700,6 +700,7 @@ export default function App() {
       {state.pendingCouncil && <CouncilModal state={state} dispatch={dispatch} />}
       {state.pendingCouncilVerdict && <CouncilVerdictModal state={state} dispatch={dispatch} />}
       <CampaignNoticeGate state={state} dispatch={dispatch} />
+      {turnBlocker(state) === 'pendingElection' && !bombardReport && <ElectionModal state={state} dispatch={dispatch} />}
       {state.winnerId && (
         <VictoryScreen
           state={state}
@@ -775,7 +776,7 @@ export default function App() {
       {overlay === 'planets' && (
         <Modal title="Planets" onClose={() => setOverlay(null)} wide>
           <table className="data-table">
-            <thead><tr><th>Colony</th><th>Pop</th><th>Fact</th><th>Bases</th><th>Prod</th><th>Waste</th><th>Build</th><th>Ship</th><th>Def</th><th>Ind</th><th>Eco</th><th>Tech</th><th></th></tr></thead>
+            <thead><tr><th>Colony</th><th>Pop</th><th>Fact</th><th>Bases</th><th>Prod</th><th>Waste</th><th>Build</th><th>Leader</th><th>Platform</th><th>Vote</th><th></th></tr></thead>
             <tbody>
               {state.colonies.filter((c) => c.ownerId === player.id).map((colony) => (
                 <tr key={colony.starId} data-testid={`planets-row-${colony.starId}`} onClick={() => openPlanetView(colony.starId, true)}>
@@ -786,7 +787,9 @@ export default function App() {
                   <td>{Math.floor(colonyNet(state, colony))}</td>
                   <td>{Math.floor(colony.waste)}</td>
                   <td>{player.designs.find((design) => design.id === colony.buildDesignId)?.name ?? colony.buildDesignId}</td>
-                  {SLIDER_IDS.map((id) => <td key={id}>{colony.sliders[id]}</td>)}
+                  <td>{colony.leader?.name ?? '—'}</td>
+                  <td>{colony.leader ? PLATFORM_BY_ID[colony.leader.platform].name : '—'}</td>
+                  <td>{colony.nextElectionTurn === null ? '—' : colony.nextElectionTurn <= state.turn ? 'Delayed' : `${colony.nextElectionTurn - state.turn}t`}</td>
                   <td className="planets-row-actions">
                     <button className="btn" data-testid={`planets-view-${colony.starId}`} onClick={(event) => { event.stopPropagation(); openPlanetView(colony.starId, true) }}>View</button>
                     <button className="btn" data-testid={`planets-map-${colony.starId}`} onClick={(event) => { event.stopPropagation(); playSfx('click'); dispatch({ type: 'selectStar', starId: colony.starId }); setOverlay(null) }}>Map</button>
@@ -1005,28 +1008,7 @@ function ColonyPanel({
         <span>Shield {colony.planetShield}</span>
         <span>Prod {Math.floor(colonyNet(state, colony))}</span>
       </div>
-      {SLIDER_IDS.map((id) => {
-        const readout = previewColonyReadout(state, starId, id, budget)
-        return (
-          <div key={id} className="slider-row">
-            <LockToggle
-              locked={colony.locks[id]}
-              onToggle={() => dispatch({ type: 'toggleLock', starId, slider: id })}
-              testId={`colony-lock-${id}`}
-            />
-            <span>{SLIDER_LABEL[id]}</span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={colony.sliders[id]}
-              disabled={colony.locks[id]}
-              onChange={(e) => dispatch({ type: 'setSlider', starId, slider: id, value: Number(e.target.value) })}
-            />
-            <em className={readout.alert ? 'waste' : undefined}>{readout.text}</em>
-          </div>
-        )
-      })}
+      <LeaderCard state={state} colony={colony} budget={budget} />
       <label className="build-row">Build
         <select value={colony.buildDesignId} onChange={(e) => dispatch({ type: 'setBuildDesign', starId, designId: e.target.value })}>
           {player.designs.map((design) => <option key={design.id} value={design.id}>{design.name}</option>)}

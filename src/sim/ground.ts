@@ -1,5 +1,6 @@
 import { TECH_BY_ID, type ArmorId } from '../data'
 import { colonyAt, colonyRebelling, empireById, raceOf, starById } from './query'
+import { seatCaretaker } from './elections'
 import { Rng } from './rng'
 import { armorId, groundShieldBonus, handWeaponBonus } from './techEffects'
 import type { Empire, GameState, InvasionReport } from './types'
@@ -217,6 +218,7 @@ export function resolveInvasion(
     colony.pop = Math.max(1, fought.attackerLeft)
     colony.buildDesignId = attacker?.designs[0]?.id ?? colony.buildDesignId
     colony.justColonized = false
+    seatCaretaker(state, colony, rng)
   } else if (colony.pop <= 0) {
     state.colonies = state.colonies.filter((item) => item.starId !== starId)
   }

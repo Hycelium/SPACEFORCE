@@ -8,4 +8,5 @@
 - Optional Meshy models live under `public/models/` and `public/assets/models/` and are mapped in `src/data/assets.json`. Missing files must fall back to procedural meshes.
 - Pin Three.js to `0.187.x`. Use AgX tone mapping and half-float bloom (`EffectComposer` + `UnrealBloomPass` + `OutputPass`).
 - `src/audio/sfx.ts` owns procedural Web Audio. Keep it free of sim rules.
-- MOO1 formulas live in `docs/moo1-spec.md`. Do not reintroduce MOO2 systems (build queues, food, leaders, starlanes, PvP) unless a later milestone asks for them.
+- All elections work must follow `docs/elections-spec.md`.
+- MOO1 formulas live in `docs/moo1-spec.md`. Do not reintroduce MOO2 systems (build queues, food, leaders, starlanes, PvP) unless a later milestone asks for them. Exception: elected colony leaders, as defined in `docs/elections-spec.md`.

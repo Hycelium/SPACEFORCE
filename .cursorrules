@@ -26,7 +26,7 @@ Balance numbers live in `src/data/*`. New rules live in `src/sim/*`. Formulas ar
 - PWA: `public/manifest.webmanifest` + `src/ui/InstallPrompt.tsx` + production service worker (`vite-plugin-pwa`, register from `src/main.tsx`).
 - One overlay at a time. Modal backdrop click, OK, and Esc close overlays.
 - Galaxy map: MOO1-clean star readability (labels, selected system, fleet markers). Do not bury stars under chrome.
-- Campaign pacing: MOO1 Control screen, five sliders, Next Turn.
+- Campaign pacing: MOO1 Control screen, elected leaders, Next Turn. The five sliders still drive the economy in `src/sim/`, but a colony's leader sets them, not the player (`docs/elections-spec.md`).
 - Music is sequenced melodic Web Audio (`src/audio/music.ts`). No constant drone/hum bed.
 
 ## Art & 3D assets

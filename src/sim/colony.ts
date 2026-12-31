@@ -225,11 +225,14 @@ export function resolveColony(state: GameState, colony: Colony, events: string[]
     while (colony.shipProgress >= design.cost) {
       colony.shipProgress -= design.cost
       spawnShip(state, colony, design.id)
+      if (colony.leader) colony.leader.shipsBuilt += 1
       events.push(`${colony.name} completed a ${design.name}.`)
     }
   }
 
-  empire.tech.pending += researchOutput(state, colony, production)
+  const research = researchOutput(state, colony, production)
+  empire.tech.pending += research
+  if (colony.leader) colony.leader.researchDone += research
 }
 
 function applyTerraform(state: GameState, colony: Colony, empire: Empire, ecoLeft: number): number {
@@ -310,6 +313,7 @@ function spawnShip(state: GameState, colony: Colony, designId: string): void {
   }
 }
 
+/** Callers with a full `GameState` should follow this with `seatCaretaker`. */
 export function foundColony(state: Pick<GameState, 'stars' | 'colonies'>, starId: string, ownerId: string, name: string): Colony {
   const star = state.stars.find((item) => item.id === starId)
   const colony: Colony = {
@@ -333,6 +337,8 @@ export function foundColony(state: Pick<GameState, 'stars' | 'colonies'>, starId
     soilPaid: 0,
     sliders: defaultSliders(),
     locks: defaultLocks(),
+    leader: null,
+    nextElectionTurn: null,
     buildDesignId: 'colony',
     shipProgress: 0,
     relocStarId: null,

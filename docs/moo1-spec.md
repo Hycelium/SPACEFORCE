@@ -41,7 +41,9 @@ SpaceForce is a commercial-clean reboot of *Master of Orion* (1993). Rules follo
 
 ## Colony sliders (Chapter 6)
 
-Five bars, always totaling 100: **Ship, Def, Ind, Eco, Tech**. Moving one bar rebalances the unlocked remainder. Click a lock to pin a bar.
+Five bars, always totaling 100: **Ship, Def, Ind, Eco, Tech**. On this branch each colony's elected leader sets the bars from their platform every turn; the player votes instead of dragging them (see `docs/elections-spec.md`). The rules below still decide what each bar buys. Leaders always fund the Eco cleanup minimum, and move Ind spending to other bars once every colonist has factories to run.
+
+A colony with `leader: null` has no elections. Its bars can still be set by command, which the economy tests use: moving one bar rebalances the unlocked remainder, and a lock pins a bar.
 
 - **Ind**: builds factories. Start cost = construction tech (10 BC), +50% per robotic level above 2. Cap = max pop × fitted robotic controls. `MAX` when factories exceed what current pop can operate; `RESERV` at the planet cap; `REFIT` until existing factories are refitted after a controls upgrade.
 - **Eco**: cleans waste first (½ BC per waste at start; idle factories do not pollute). Then terraforming, atmosphere (200 BC), and soil/gaia. Leftover Eco buys population at 20 BC, capped at ¼ of current pop. Lithari ignore waste. Uncleaned waste lowers habitable max pop and can kill colonists. Unless Eco is locked or the player forces Eco lower, moving another bar auto-reserves the cleanup minimum. The Eco readout is `WASTE`, `T-FORM`, `ATMOS`, `SOIL`, `CLEAN`, or `+X pop`.
@@ -63,7 +65,7 @@ Homeworld start: Terran 100, pop 50, factories 30, 2 scouts, 1 colony ship.
 
 ## Milestone 1 loop
 
-New game → Control screen (3D map + colony or fleet panel) → scout / colonize / sliders → Next Turn. Milestone 2 adds the Tech screen, the six-slot ship designer, tactical combat, bombardment, and ground invasion. Milestone 3 adds diplomacy, spies, the Galactic Council, Aethelgard, and GNN events.
+New game → Control screen (3D map + colony or fleet panel) → elect the home leader → scout / colonize / vote when a term ends → Next Turn. Milestone 2 adds the Tech screen, the six-slot ship designer, tactical combat, bombardment, and ground invasion. Milestone 3 adds diplomacy, spies, the Galactic Council, Aethelgard, and GNN events.
 
 ## Milestone 2 — research, design, and combat
 

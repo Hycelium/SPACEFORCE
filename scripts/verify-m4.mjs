@@ -81,17 +81,15 @@ async function runViewport(browser, viewport, tag) {
   await assertClean(page, `${tag} setup`, errors)
   assert(await clickText(page, 'Begin Campaign'), `${tag}: Begin Campaign missing`)
   await page.waitForSelector('.play-screen', { timeout: 10000 })
+  await page.waitForSelector('[data-testid="election-modal"]', { timeout: 8000 })
+  await page.screenshot({ path: resolve(OUT, `m4-election-${tag}.png`) })
+  await assertClean(page, `${tag} election`, errors)
+  await page.click('[data-testid="elect-0"]')
   await page.waitForSelector('.colony-panel', { timeout: 8000 })
   await page.screenshot({ path: resolve(OUT, `m4-control-${tag}.png`) })
   await assertClean(page, `${tag} control`, errors)
 
-  const slider = await page.$('.slider-row input')
-  assert(slider, `${tag}: colony slider missing`)
-  await slider.evaluate((el) => {
-    el.value = '40'
-    el.dispatchEvent(new Event('input', { bubbles: true }))
-    el.dispatchEvent(new Event('change', { bubbles: true }))
-  })
+  assert(await page.$('[data-testid="leader-card"]'), `${tag}: leader card missing`)
 
   const canvas = await page.$('.galaxy-canvas')
   assert(canvas, `${tag}: galaxy canvas missing`)

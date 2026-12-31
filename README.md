@@ -23,7 +23,7 @@ npm run build
 ## Play
 
 - New Game: pick galaxy size (24 / 48 / 70 / 108), difficulty, opponents (Small 1–5, Medium 1–7, Large 1–8, Huge 1–9), one of ten races, banner color, leader, and homeworld. Huge galaxies can include all 10 races.
-- Control screen: 3D galaxy on the left, colony sliders or fleet deployment on the right, MOO1 button bar at the bottom (`Game | Design | Fleet | Map | Races | Planets | Tech | Next Turn`).
+- Control screen: 3D galaxy on the left, the colony's elected leader or fleet deployment on the right, MOO1 button bar at the bottom (`Game | Design | Fleet | Map | Races | Planets | Tech | Next Turn`).
 - Select a friendly colony to set Ship / Def / Ind / Eco / Tech. Select orbiting ships to send them; green lines are in range, red lines are out of range.
 - Next Turn moves fleets, explores stars, and resolves growth, factories, waste, and shipbuilding. A colony ship arriving at a habitable world offers colonization.
 - Hotkeys: Esc closes overlays, F1 opens Quick Help, Enter/Space advances Next Turn, +/− zoom the galaxy. Game menu controls Music, SFX, and fullscreen.

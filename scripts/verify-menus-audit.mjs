@@ -101,6 +101,8 @@ async function runViewport(browser, viewport, tag) {
 
   assert(await clickText(page, 'Begin Campaign'), `${tag}: Begin Campaign missing`)
   await page.waitForSelector('.play-screen', { timeout: 25000 })
+  await page.waitForSelector('[data-testid="elect-0"]', { timeout: 8000 })
+  await page.click('[data-testid="elect-0"]')
   await page.waitForSelector('.colony-panel', { timeout: 15000 })
   const colonyText = await page.evaluate(() => document.querySelector('.colony-panel')?.textContent ?? '')
   for (const label of ['Pop', 'Fact', 'Bases', 'Shield', 'Prod', 'Ship', 'Def', 'Ind', 'Eco', 'Tech', 'RELOC', 'TRANS', 'RESERVE']) {

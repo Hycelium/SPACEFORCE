@@ -30,7 +30,7 @@ describe('MOO1 starting technologies', () => {
     }
   })
 
-  it('grants missing starter techs when a v3 save is loaded', () => {
+  it('grants missing starter techs when an older save is loaded', () => {
     const state = freshGame(9)
     for (const empire of state.empires) {
       empire.tech.known = empire.tech.known.filter((id) => id !== 'reserve' && id !== 'scanner')
@@ -39,7 +39,7 @@ describe('MOO1 starting technologies', () => {
     }
     const loaded = deserializeGame(serializeGame(state))
     expect(loaded).toBeTruthy()
-    expect(loaded!.version).toBe(3)
+    expect(loaded!.version).toBe(4)
     for (const empire of loaded!.empires) {
       expect(empire.tech.known).toContain('reserve')
       expect(empire.tech.known).toContain('scanner')

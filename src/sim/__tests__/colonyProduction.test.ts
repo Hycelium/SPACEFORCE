@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   applyCommand,
   colonyAt,
-  createGame,
   deserializeGame,
   ecoNeeded,
   factoryCost,
@@ -12,10 +11,10 @@ import {
   serializeGame,
   shipOutput,
   sliderSum,
-  turnBlocker,
 } from '../index'
 import { previewColonyReadout } from '../../ui/colonyPreview'
 import type { GameState } from '../types'
+import { clearBlocks, createLeaderlessGame as createGame } from './helpers'
 
 function freshGame(seed = 17): GameState {
   return createGame({
@@ -28,30 +27,6 @@ function freshGame(seed = 17): GameState {
     leaderName: 'Chancellor',
     homeworldName: 'Terra',
   })
-}
-
-function clearBlocks(current: GameState): GameState {
-  let next = current
-  let guard = 0
-  while (guard < 40 && turnBlocker(next)) {
-    guard += 1
-    const blocker = turnBlocker(next)
-    if (blocker === 'pendingTech') next = applyCommand(next, { type: 'ackTech' })
-    else if (blocker === 'pendingSalvage') next = applyCommand(next, { type: 'ackSalvage' })
-    else if (blocker === 'pendingBattle') next = applyCommand(next, { type: 'combatResolve' })
-    else if (blocker === 'pendingBattleReport') next = applyCommand(next, { type: 'ackBattleReport' })
-    else if (blocker === 'pendingBombard') next = applyCommand(next, { type: 'bombard', accept: false })
-    else if (blocker === 'pendingInvasion') next = applyCommand(next, { type: 'ackInvasion' })
-    else if (blocker === 'pendingColonize') next = applyCommand(next, { type: 'colonize', accept: true })
-    else if (blocker === 'pendingSteal' || blocker === 'pendingSabotage') next = applyCommand(next, { type: 'skipCovert' })
-    else if (blocker === 'pendingSpy') next = applyCommand(next, { type: 'ackSpy' })
-    else if (blocker === 'pendingAudience') next = applyCommand(next, { type: 'answerAudience', accept: false })
-    else if (blocker === 'pendingGnn') next = applyCommand(next, { type: 'ackGnn' })
-    else if (blocker === 'pendingCouncil') next = applyCommand(next, { type: 'voteCouncil', candidateId: null })
-    else if (blocker === 'pendingCouncilVerdict') next = applyCommand(next, { type: 'councilVerdict', accept: false })
-    else break
-  }
-  return next
 }
 
 function endTurn(state: GameState): GameState {
@@ -118,10 +93,10 @@ describe('Colony defense, ecology, and slider production', () => {
     expect(after.bases).toBeGreaterThan(0)
   })
 
-  it('loads a v3 save missing baseProgress as 0 and then carries leftover Def BC forward', () => {
+  it('loads a save missing baseProgress as 0 and then carries leftover Def BC forward', () => {
     const state = freshGame(79)
     const raw = JSON.parse(serializeGame(state)) as { version: number; colonies: Array<Record<string, unknown>> }
-    expect(raw.version).toBe(3)
+    expect(raw.version).toBe(4)
     for (const colony of raw.colonies) delete colony.baseProgress
     const loaded = deserializeGame(JSON.stringify(raw))
     expect(loaded).toBeTruthy()

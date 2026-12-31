@@ -5,7 +5,6 @@ import {
   canOfferOrbitalBombardment,
   colonyAt,
   createBattle,
-  createGame,
   deserializeGame,
   fireAt,
   orbitalBombLosses,
@@ -15,6 +14,7 @@ import {
 } from '../index'
 import { Rng } from '../rng'
 import type { GameState } from '../types'
+import { createLeaderlessGame as createGame, withoutLeaders } from './helpers'
 
 function game(seed = 11): GameState {
   return createGame({
@@ -233,6 +233,7 @@ describe('blockade battle trigger', () => {
     const colony = foeColony(state)
     colony.bases = 0
     colony.baseProgress = 0
+    withoutLeaders(state, colony.ownerId)
     colony.sliders = { ship: 0, def: 100, ind: 0, eco: 0, tech: 0 }
     colony.locks = { ship: true, def: true, ind: true, eco: true, tech: true }
     const star = state.stars.find((item) => item.id === colony.starId)!
@@ -265,11 +266,11 @@ describe('blockade battle trigger', () => {
 })
 
 describe('save compatibility', () => {
-  it('loads a v3 campaign after the combat rule changes', () => {
+  it('loads a saved campaign after the combat rule changes', () => {
     const state = game(29)
     const loaded = deserializeGame(serializeGame(state))
     expect(loaded).toBeTruthy()
-    expect(loaded?.version).toBe(3)
+    expect(loaded?.version).toBe(4)
     expect(loaded?.bombardReport ?? null).toBeNull()
     const next = applyCommand(loaded!, { type: 'endTurn' })
     expect(next.turn).toBeGreaterThanOrEqual(loaded!.turn)

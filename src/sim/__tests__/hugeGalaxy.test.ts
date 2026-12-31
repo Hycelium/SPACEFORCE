@@ -1,46 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RACES } from '../../data'
 import { applyCommand, createGame, dist, starById } from '../index'
-import type { GameState } from '../types'
-
-function clearBlocks(current: GameState): GameState {
-  let next = current
-  let guard = 0
-  while (
-    guard < 40 &&
-    (next.pendingColonize ||
-      next.pendingBattle ||
-      next.pendingBattleReport ||
-      next.pendingBombard ||
-      next.pendingInvasion ||
-      next.pendingTech ||
-      next.pendingSalvage ||
-      next.pendingAudience ||
-      next.pendingCouncil ||
-      next.pendingCouncilVerdict ||
-      next.pendingGnn ||
-      next.pendingSpy ||
-      next.pendingSabotage ||
-      next.pendingSteal)
-  ) {
-    guard += 1
-    if (next.pendingTech) next = applyCommand(next, { type: 'ackTech' })
-    else if (next.pendingSalvage) next = applyCommand(next, { type: 'ackSalvage' })
-    else if (next.pendingBattle && !next.pendingBattle.done) next = applyCommand(next, { type: 'combatResolve' })
-    else if (next.pendingBattleReport) next = applyCommand(next, { type: 'ackBattleReport' })
-    else if (next.pendingBombard) next = applyCommand(next, { type: 'bombard', accept: false })
-    else if (next.pendingInvasion) next = applyCommand(next, { type: 'ackInvasion' })
-    else if (next.pendingColonize) next = applyCommand(next, { type: 'colonize', accept: true })
-    else if (next.pendingSteal) next = applyCommand(next, { type: 'skipCovert' })
-    else if (next.pendingSabotage) next = applyCommand(next, { type: 'skipCovert' })
-    else if (next.pendingSpy) next = applyCommand(next, { type: 'ackSpy' })
-    else if (next.pendingGnn) next = applyCommand(next, { type: 'ackGnn' })
-    else if (next.pendingAudience) next = applyCommand(next, { type: 'answerAudience', accept: false })
-    else if (next.pendingCouncil) next = applyCommand(next, { type: 'voteCouncil', candidateId: null })
-    else if (next.pendingCouncilVerdict) next = applyCommand(next, { type: 'councilVerdict', accept: false })
-  }
-  return next
-}
+import { clearBlocks } from './helpers'
 
 describe('Huge galaxy with all ten races', () => {
   it('places 10 unique empires and runs several turns', () => {

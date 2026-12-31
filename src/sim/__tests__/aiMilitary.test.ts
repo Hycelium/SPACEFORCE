@@ -3,7 +3,6 @@ import {
   applyCommand,
   colonyAt,
   colonyShipCanSettle,
-  createGame,
   designAiShips,
   deserializeGame,
   getLink,
@@ -17,6 +16,7 @@ import {
 } from '../index'
 import { Rng } from '../rng'
 import type { GameState } from '../types'
+import { createLeaderlessGame as createGame } from './helpers'
 
 function game(seed = 21, opponents = 1): GameState {
   return createGame({

@@ -396,6 +396,68 @@ button { cursor: pointer; }
 .slider-row em { font-style: normal; font-size: 0.75rem; text-align: right; overflow: visible; white-space: nowrap; }
 .slider-row em.waste { color: #ff6b6b; font-weight: 700; }
 .slider-row input { width: 100%; min-width: 0; }
+.leader-card { display: grid; gap: 0.2rem; }
+.leader-card-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0.4rem; align-items: center; }
+.leader-card-head img { width: 40px; height: 48px; object-fit: cover; border-radius: 6px; border: 2px solid var(--line); }
+.leader-card-head > div { display: grid; min-width: 0; line-height: 1.2; font-size: 0.8rem; }
+.leader-card-head b { font-size: 0.92rem; }
+.leader-card-head b, .leader-card-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.platform-chip { font-style: normal; font-weight: 700; margin-right: 0.4rem; }
+.leader-goal { margin: 0; font-size: 0.78rem; line-height: 1.25; }
+.alloc-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 36px 58px; gap: 0.35rem; align-items: center; font-size: 0.82rem; }
+.alloc-row b { text-align: right; font-weight: 600; }
+.alloc-row em { font-style: normal; font-size: 0.75rem; text-align: right; white-space: nowrap; color: var(--muted); }
+.alloc-row em.waste { color: var(--bad); font-weight: 700; }
+.alloc-bar { height: 7px; border-radius: 4px; background: #0c1424; border: 1px solid #243552; overflow: hidden; }
+.alloc-bar i { display: block; height: 100%; background: var(--accent); }
+.modal.election-modal { width: min(980px, calc(100% - 1rem)); display: grid; gap: 0.5rem; }
+.election-modal header { gap: 0.6rem; flex-wrap: wrap; }
+.election-facts { color: var(--muted); font-size: 0.82rem; }
+.election-outgoing { margin: 0; font-size: 0.84rem; }
+.election-outgoing.kept { color: var(--good); }
+.election-outgoing.broken { color: var(--bad); }
+.candidate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
+.candidate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.45rem;
+  background: #0c1424;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--platform);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+.candidate-card p { margin: 0; }
+.candidate-card .btn { margin-top: auto; }
+.candidate-thumb { position: relative; height: 150px; border-radius: 6px; overflow: hidden; background: #070b14; }
+.candidate-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.candidate-platform {
+  position: absolute;
+  left: 0.3rem;
+  bottom: 0.3rem;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(4, 10, 20, 0.85);
+  border: 1px solid var(--platform);
+  color: var(--platform);
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+.candidate-id { display: grid; }
+.candidate-id b { font-size: 1.02rem; overflow-wrap: anywhere; }
+.candidate-id span { color: var(--accent); }
+.candidate-bio { font-style: italic; color: #c5d2ea; }
+.candidate-plan { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.2rem; text-align: center; font-size: 0.68rem; color: var(--muted); }
+.candidate-plan span { display: grid; justify-items: center; }
+.candidate-plan i { display: flex; align-items: flex-end; width: 100%; height: 26px; background: #070b14; border-radius: 3px; overflow: hidden; }
+.candidate-plan u { display: block; width: 100%; background: var(--platform); }
+.candidate-plan b { color: var(--text); font-size: 0.78rem; }
+.candidate-goal { color: var(--good); }
+.candidate-trait { font-size: 0.76rem; color: var(--muted); }
+.candidate-trait b { color: var(--text); }
 .lock {
   padding: 0;
   min-width: 22px;
@@ -1128,6 +1190,28 @@ button { cursor: pointer; }
   .modal.save-modal.keyboard-open { top: 8px; }
   .modal .audio-row { font-size: 0.72rem; gap: 0.08rem; }
   .map-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .leader-card { gap: 0.06rem; }
+  .leader-card-head { grid-template-columns: 28px minmax(0, 1fr); gap: 0.26rem; }
+  .leader-card-head img { width: 28px; height: 34px; }
+  .leader-card-head > div { font-size: 0.62rem; line-height: 1.15; }
+  .leader-card-head b { font-size: 0.72rem; }
+  .leader-goal { font-size: 0.62rem; line-height: 1.15; }
+  .alloc-row { grid-template-columns: 26px minmax(0, 1fr) 30px 50px; gap: 0.2rem; font-size: 0.66rem; }
+  .alloc-row em { font-size: 0.62rem; }
+  .alloc-bar { height: 6px; }
+  .modal.election-modal { width: calc(100% - 0.4rem); gap: 0.18rem; }
+  .election-modal h2 { font-size: 0.88rem; }
+  .election-facts, .election-outgoing { font-size: 0.68rem; }
+  .candidate-grid { gap: 0.25rem; }
+  .candidate-card { gap: 0.14rem; padding: 0.22rem; font-size: 0.66rem; line-height: 1.2; }
+  .candidate-thumb { height: 78px; }
+  .candidate-platform { font-size: 0.64rem; padding: 0.02rem 0.32rem; left: 0.18rem; bottom: 0.18rem; }
+  .candidate-id b { font-size: 0.78rem; }
+  .candidate-plan { font-size: 0.54rem; line-height: 1.1; }
+  .candidate-plan i { height: 14px; }
+  .candidate-plan b { font-size: 0.62rem; }
+  .candidate-trait { font-size: 0.6rem; }
+  .candidate-card .btn { min-height: 28px; }
 }
 
 .colony-landing {

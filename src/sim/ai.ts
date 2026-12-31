@@ -1,33 +1,19 @@
-import { DIFFICULTY_INDEX, ENVIRONMENT_DEFS, type Objective } from '../data'
+import { DIFFICULTY_INDEX, ENVIRONMENT_DEFS } from '../data'
 import { colonyShipCanSettle, moveAiShips } from './aiFleet'
 import { colonyShipId, designAiShips, newestWarships } from './aiDesign'
+import { atWar, needsColonyShip, OBJECTIVE_WEIGHTS } from './aiVote'
 import { foundColony } from './colony'
-import { getLink } from './diplomacy'
+import { seatCaretaker } from './elections'
 import {
   canColonize,
   colonyAt,
   empireById,
-  empireBoostedGross,
-  empireShipMaintenance,
-  fittedControls,
   raceOf,
   starById,
   starContested,
 } from './query'
 import { Rng } from './rng'
-import { planetaryShieldClass } from './techEffects'
 import type { Colony, Empire, GameState } from './types'
-
-/** 1oom AI p3 slider weights: ship/def/ind/eco then computer/construction/force/planetology/propulsion. */
-const OBJECTIVE_WEIGHTS: Record<Objective | 'war', readonly number[]> = {
-  diplomat: [1, 2, 4, 1, 2, 2, 4, 2, 3],
-  militarist: [4, 1, 2, 1, 3, 1, 4, 2, 1],
-  expansionist: [2, 4, 1, 1, 1, 1, 3, 5, 2],
-  technologist: [1, 2, 3, 1, 4, 2, 3, 2, 2],
-  industrialist: [1, 2, 4, 1, 1, 5, 4, 1, 2],
-  ecologist: [1, 1, 2, 4, 1, 2, 4, 1, 5],
-  war: [4, 1, 1, 1, 2, 2, 4, 2, 1],
-}
 
 export function runAi(state: GameState): void {
   for (const empire of state.empires) {
@@ -48,10 +34,7 @@ export function tryAiColonizeAll(state: GameState): void {
   }
 }
 
-function atWar(state: GameState, empireId: string): boolean {
-  return state.empires.some((other) => other.id !== empireId && getLink(state, empireId, other.id).treaty === 'war')
-}
-
+/** Leaders set the sliders; the empire still picks what the shipyards build. */
 function manageColonies(state: GameState, empire: Empire): void {
   const rng = new Rng(state.rngState)
   const warships = newestWarships(empire)
@@ -59,31 +42,13 @@ function manageColonies(state: GameState, empire: Empire): void {
     warships.find((design) => design.weapons[0] && design.weapons[0].id !== 'nuclear-bomb' && !design.weapons.every((mount) => mount.id.includes('bomb'))) ??
     warships[0]
   const colonyId = colonyShipId(empire)
-  const colonyShips = state.fleets
-    .filter((fleet) => fleet.ownerId === empire.id)
-    .reduce((sum, fleet) => sum + (fleet.ships[colonyId] ?? 0) + (colonyId === 'colony' ? 0 : fleet.ships.colony ?? 0), 0)
-  const expandTarget = state.stars.some((star) => !colonyAt(state, star.id) && colonyShipCanSettle(empire, star))
-  const needColonyShip = expandTarget && colonyShips < 2
+  const needColonyShip = needsColonyShip(state, empire)
   const war = atWar(state, empire.id)
-  const weights = OBJECTIVE_WEIGHTS[war ? 'war' : empire.objective]
-  const difficulty = DIFFICULTY_INDEX[state.difficulty]
-  const maintRatio = empireShipMaintenance(state, empire.id) / Math.max(1, empireBoostedGross(state, empire.id))
-
-  empire.aiSliderCountdown = (empire.aiSliderCountdown ?? rng.int(15, 20)) - 1
-  const rebalance = (empire.aiSliderCountdown ?? 0) <= 0
-  if (rebalance) empire.aiSliderCountdown = rng.int(2, 6)
 
   for (const colony of state.colonies) {
     if (colony.ownerId !== empire.id) continue
     const star = starById(state, colony.starId)
     if (!star?.planet) continue
-    if (rebalance) rebalanceColony(colony, star, empire, weights, rng)
-    applyColonySliderFixes(colony, empire, difficulty)
-    if (maintRatio >= 0.15 && colony.sliders.ship > 8) {
-      const cut = Math.min(colony.sliders.ship - 8, Math.ceil(colony.sliders.ship * 0.4))
-      colony.sliders.ship -= cut
-      colony.sliders.tech += cut
-    }
     if (colony.justColonized || colony.pop < 20) {
       colony.buildDesignId = needColonyShip ? colonyId : warship?.id ?? 'fighter'
     } else if (needColonyShip && colony.factories >= colony.pop) {
@@ -96,84 +61,6 @@ function manageColonies(state: GameState, empire: Empire): void {
 
   focusResearch(state, empire, war, rng)
   state.rngState = rng.state
-}
-
-function rebalanceColony(
-  colony: Colony,
-  star: { planet: { maxPop: number; special: string } | null },
-  empire: Empire,
-  weights: readonly number[],
-  rng: Rng,
-): void {
-  const maxPop = star.planet?.maxPop ?? 1
-  const sliders = { ship: 0, def: 0, ind: 0, eco: colony.sliders.eco, tech: 0 }
-  if (sliders.eco < 96) sliders.ship = 5
-  if (sliders.eco < 91) sliders.def = 5
-  if (sliders.eco < 81) sliders.ind = 10
-  if (sliders.eco < 71) sliders.tech = 25
-  if (colony.pop < (maxPop * 3) / 4) sliders.ind = 50
-  const race = raceOf(empire)
-  if ((empire.raceId === 'ursari' || empire.raceId === 'saurian') && colony.pop < maxPop) sliders.eco += 10
-  if (empire.raceId === 'kithari' && colony.pop < maxPop) sliders.eco += 15
-  if (empire.raceId === 'ferrum') sliders.ind += 20
-  if (empire.raceId === 'lumen') sliders.tech += 20
-  if (empire.raceId === 'varkhul') sliders.ship += 15
-  if (star.planet?.special === 'artifacts') sliders.tech += 20
-  if (star.planet?.special === 'rich' || star.planet?.special === 'ultraRich') {
-    sliders.ind += 20
-    sliders.ship += 10
-  }
-  if (sliders.eco > 100) sliders.eco = 100
-  let left = 100 - sliders.ship - sliders.def - sliders.ind - sliders.eco - sliders.tech
-  const wShip = weights[0]!
-  const wDef = wShip + weights[1]!
-  const wInd = wDef + weights[2]!
-  const wEco = wInd + weights[3]!
-  while (left > 0) {
-    const r1 = rng.int(1, 13)
-    let r2 = rng.int(3, 10)
-    r2 = Math.min(r2, left)
-    left -= r2
-    if (r1 <= wShip) sliders.ship += r2
-    else if (r1 <= wDef) sliders.def += r2
-    else if (r1 <= wInd) sliders.ind += r2
-    else if (r1 <= wEco) sliders.eco += r2
-    else sliders.tech += r2
-  }
-  if (race.ignoreWaste) sliders.eco = Math.min(sliders.eco, 8)
-  colony.sliders = sliders
-}
-
-function applyColonySliderFixes(colony: Colony, empire: Empire, difficulty: number): void {
-  if (colony.factories >= colony.pop * fittedControls(colony, empire) && colony.sliders.ind > 0) {
-    const ind = colony.sliders.ind
-    colony.sliders.def += Math.floor(ind / 2)
-    colony.sliders.tech += Math.floor(ind / 2) + (ind % 2)
-    colony.sliders.ind = 0
-  }
-  const shieldNeed = planetaryShieldClass(empire)
-  if (colony.bases > 4 && colony.bases * 3 >= colony.pop / Math.max(1, 5 - difficulty) && colony.planetShield >= shieldNeed) {
-    colony.sliders.ship += colony.sliders.def
-    colony.sliders.def = 0
-  }
-  normalizeSliders(colony)
-}
-
-function normalizeSliders(colony: Colony): void {
-  const ids = ['ship', 'def', 'ind', 'eco', 'tech'] as const
-  let sum = ids.reduce((total, id) => total + colony.sliders[id], 0)
-  if (sum === 100) return
-  if (sum <= 0) {
-    colony.sliders = { ship: 20, def: 10, ind: 30, eco: 15, tech: 25 }
-    return
-  }
-  for (const id of ids) colony.sliders[id] = Math.max(0, Math.round((colony.sliders[id] / sum) * 100))
-  sum = ids.reduce((total, id) => total + colony.sliders[id], 0)
-  colony.sliders.tech += 100 - sum
-  if (colony.sliders.tech < 0) {
-    colony.sliders.ind = Math.max(0, colony.sliders.ind + colony.sliders.tech)
-    colony.sliders.tech = 0
-  }
 }
 
 function focusResearch(state: GameState, empire: Empire, war: boolean, rng: Rng): void {
@@ -227,11 +114,6 @@ function fundColonies(state: GameState, empire: Empire): void {
   for (const colony of state.colonies) {
     if (colony.ownerId !== empire.id) continue
     if (!incoming.has(colony.starId)) continue
-    colony.sliders.ship += colony.sliders.def + colony.sliders.ind + colony.sliders.tech
-    colony.sliders.def = 0
-    colony.sliders.ind = 0
-    colony.sliders.tech = 0
-    normalizeSliders(colony)
     addReserve(empire, colony)
   }
   for (const colony of state.colonies) {
@@ -262,7 +144,10 @@ function tryColonize(state: GameState, empireId: string): void {
     const star = starById(state, fleet.starId)
     if (!star || colonyAt(state, star.id) || !colonyShipCanSettle(empire, star)) continue
     if (starContested(state, star.id, empireId)) continue
-    foundColony(state, star.id, empireId, star.name)
+    const founded = foundColony(state, star.id, empireId, star.name)
+    const rng = new Rng(state.rngState)
+    seatCaretaker(state, founded, rng)
+    state.rngState = rng.state
     if ((fleet.ships[colonyId] ?? 0) > 0) fleet.ships[colonyId] = (fleet.ships[colonyId] ?? 1) - 1
     else fleet.ships.colony = (fleet.ships.colony ?? 1) - 1
     state.events.push({

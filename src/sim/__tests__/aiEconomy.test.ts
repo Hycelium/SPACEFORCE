@@ -3,7 +3,6 @@ import { DIFFICULTY_AI_BONUS, RACE_OBJECTIVE_TABLE, RACE_PERSONALITY_TABLE } fro
 import {
   applyCommand,
   colonyNet,
-  createGame,
   deserializeGame,
   empireShipMaintenance,
   invasionTroops,
@@ -12,6 +11,7 @@ import {
   serializeGame,
 } from '../index'
 import type { GameState } from '../types'
+import { createLeaderlessGame as createGame } from './helpers'
 
 function game(seed = 21, difficulty: GameState['difficulty'] = 'average'): GameState {
   return createGame({
@@ -71,16 +71,15 @@ describe('AI parity part 2 economy and leaders', () => {
     expect(needed).toBeGreaterThan(20)
   })
 
-  it('lets a v3 save without the new AI timers still load', () => {
+  it('lets a save without the AI design timer still load', () => {
     const state = game(16)
     const raw = JSON.parse(serializeGame(state)) as { empires: Array<Record<string, unknown>> }
     for (const empire of raw.empires) {
       delete empire.aiDesignCountdown
-      delete empire.aiSliderCountdown
     }
     const loaded = deserializeGame(JSON.stringify(raw))
-    expect(loaded?.version).toBe(3)
-    expect(loaded?.empires.every((empire) => (empire.aiSliderCountdown ?? 0) > 0)).toBe(true)
+    expect(loaded?.version).toBe(4)
+    expect(loaded?.empires.every((empire) => (empire.aiDesignCountdown ?? 0) > 0)).toBe(true)
   })
 
   it('sets AI tax after year 20 and keeps reserve transfers bounded', () => {

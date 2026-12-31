@@ -1,7 +1,12 @@
-import { canColonize, colonyAt, createBattle, createGame, dist, quoteDesign, resolveInvasion, type GameState } from '../sim'
+import { canColonize, colonyAt, createBattle, createGame, dist, quoteDesign, resolveInvasion, type GameState, type NewGameOptions } from '../sim'
+
+/** Demos open straight into their scene, without the turn-1 ballot. */
+function createDemoGame(options: NewGameOptions): GameState {
+  return { ...createGame(options), pendingElection: null }
+}
 
 function armedGame(): GameState {
-  const state = createGame({
+  const state = createDemoGame({
     seed: 42,
     galaxySize: 'small',
     difficulty: 'average',
@@ -207,7 +212,7 @@ export function createInvadeDemo(): GameState {
 }
 
 export function createLandingDemo(): GameState {
-  const state = createGame({
+  const state = createDemoGame({
     seed: 42,
     galaxySize: 'small',
     difficulty: 'average',
@@ -241,7 +246,7 @@ export function landingDemoStartsLanded(): boolean {
 }
 
 export function createGalaxyDemo(): GameState {
-  const state = createGame({
+  const state = createDemoGame({
     seed: 42,
     galaxySize: 'medium',
     difficulty: 'average',
