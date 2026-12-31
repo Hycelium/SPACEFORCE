@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PLATFORM_BY_ID, PLATFORMS, TRAITS } from '../../data'
+import { PLATFORM_BY_ID, PLATFORMS, speciesPortrait, TRAITS } from '../../data'
 import {
   aiPickCandidate,
   applyCommand,
@@ -163,12 +163,31 @@ describe('ballots', () => {
       const away = createElection(state, outpost, new Rng(seed)).candidates.map((item) => item.platform)
       expect(new Set(atHome).size).toBe(3)
       expect(new Set(away).size).toBe(3)
-      const faces = createElection(state, outpost, new Rng(seed)).candidates.map((item) => item.face)
-      expect(new Set(faces).size).toBe(3)
-      expect(faces).toContain('terran')
       expect(atHome.some((id) => id === 'colonizer' || id === 'shipwright')).toBe(true)
       expect(away).not.toContain('colonizer')
       expect([...atHome, ...away]).not.toContain('caretaker')
+    }
+  })
+
+  it('gives every ordinary candidate the colony owner race and matching portrait', () => {
+    const state = voteOnce(game())
+    const outpost = addColonies(state, 1)[0]!
+    const owner = playerEmpire(state)
+    for (let seed = 0; seed < 40; seed += 1) {
+      for (const colony of [home(state), outpost]) {
+        const election = createElection(state, colony, new Rng(seed))
+        const field = [...election.candidates, election.incumbent].filter((item) => item !== null)
+        for (const candidate of field) {
+          expect(candidate.face).toBe(owner.raceId)
+          expect(speciesPortrait(candidate.face)).toBe(speciesPortrait(owner.raceId))
+        }
+      }
+    }
+    const rival = state.colonies.find((colony) => colony.ownerId !== state.playerId)!
+    const rivalRace = state.empires.find((empire) => empire.id === rival.ownerId)!.raceId
+    for (const candidate of createElection(state, rival, new Rng(3)).candidates) {
+      expect(candidate.face).toBe(rivalRace)
+      expect(speciesPortrait(candidate.face)).toBe(speciesPortrait(rivalRace))
     }
   })
 

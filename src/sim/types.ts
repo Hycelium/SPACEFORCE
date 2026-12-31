@@ -55,7 +55,7 @@ export type Candidate = {
   name: string
   title: string
   bio: string
-  /** Placeholder art: which race's portrait to show. No effect on play. */
+  /** Portrait race. Ordinary candidates match the colony owner's race. */
   face: RaceId
   platform: PlatformId
   traits: TraitId[]

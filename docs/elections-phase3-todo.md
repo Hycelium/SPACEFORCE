@@ -60,7 +60,7 @@ The code, tests, help text and spec text are written. If `git log` has no "Phase
 - Never show it for rivals, including on the sabotage target screen (`src/ui/CampaignModals.tsx`).
 - Add one line to `src/ui/HelpOverlay.tsx`.
 
-### [ ] Piece 2a: race-matched leaders (after piece 2)
+### [x] Piece 2a: race-matched leaders (after piece 2)
 - Candidates normally belong to the planet owner's race.
 - Use that race's portrait on the ballot card, Re-elect strip and leader card.
 - Stop rolling a different portrait for each candidate. One own-race face is no longer enough.

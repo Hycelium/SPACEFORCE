@@ -415,16 +415,22 @@ export function deserializeGame(raw: string): GameState | null {
         colony.leader.doubleEdged ??= false
         colony.leader.backed ??= 0
         colony.leader.termTurns ??= termLength(colony.pop)
+        const owner = parsed.empires.find((empire) => empire.id === colony.ownerId)
+        if (owner) colony.leader.face = owner.raceId
       }
     }
     for (const election of [parsed.pendingElection, ...(parsed.electionQueue ?? [])]) {
       if (!election) continue
       election.incumbent ??= null
       election.rerolls ??= 0
+      const owner = parsed.colonies.find((colony) => colony.starId === election.starId)
+      const race = owner ? parsed.empires.find((empire) => empire.id === owner.ownerId)?.raceId : undefined
       for (const candidate of election.candidates) {
         candidate.doubleEdged ??= false
         candidate.backed ??= 0
+        if (race) candidate.face = race
       }
+      if (election.incumbent && race) election.incumbent.face = race
       if (election.outgoing) {
         election.outgoing.trust ??= 0
         election.outgoing.scar ??= 0

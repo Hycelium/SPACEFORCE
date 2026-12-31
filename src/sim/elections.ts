@@ -9,7 +9,6 @@ import {
   LOYALTY_RANGE,
   PLATFORMS,
   QUALITY_CURVE,
-  RACES,
   SUPPORT_RANGE,
   TRAIT_COUNT_ODDS,
   TRAITS,
@@ -77,25 +76,24 @@ function ballotPlatforms(home: boolean, rng: Rng): PlatformId[] {
   return picks
 }
 
-/** A different portrait for each candidate. One is always the empire's own race. */
-function ballotFaces(own: RaceId, rng: Rng): RaceId[] {
-  const others = rng.shuffle(RACES.map((race) => race.id).filter((id) => id !== own))
-  return rng.shuffle([own, ...others.slice(0, CANDIDATES_PER_BALLOT - 1)])
+/** Ordinary candidates belong to the planet owner's race and use that race's portrait. */
+function ownerFace(state: GameState, colony: Colony): RaceId {
+  return empireById(state, colony.ownerId)!.raceId
 }
 
 /** The sitting leader's offer for one more term. */
 function standAgain(state: GameState, colony: Colony, leader: Leader): Candidate {
   const support = leader.support - leader.backed
   const goal = makeGoal(state, colony, leader, support, { quality: leader.quality, terms: nextTerms(colony) })
-  return { ...leader, id: `${colony.starId}-${state.turn}-again`, support, backed: 0, goal }
+  return { ...leader, id: `${colony.starId}-${state.turn}-again`, support, backed: 0, goal, face: ownerFace(state, colony) }
 }
 
 /** Rolls three candidates with three different platforms. */
 export function rollCandidates(state: GameState, colony: Colony, rng: Rng, rerolls = 0): Candidate[] {
   const used = new Set<string>()
-  const faces = ballotFaces(empireById(state, colony.ownerId)!.raceId, rng)
+  const face = ownerFace(state, colony)
   return ballotPlatforms(isHomePlanet(state, colony), rng).map((platform, index) =>
-    makeCandidate(state, colony, platform, `${colony.starId}-${state.turn}-${rerolls}-${index}`, faces[index]!, used, rng),
+    makeCandidate(state, colony, platform, `${colony.starId}-${state.turn}-${rerolls}-${index}`, face, used, rng),
   )
 }
 
