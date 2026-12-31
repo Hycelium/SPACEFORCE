@@ -1,3 +1,4 @@
+import { COUNCIL_WHIP_VOTES, PLATFORM_BY_ID } from '../data'
 import { applyCouncilVoteRelations, getLink, shareFinalWarTech } from './diplomacy'
 import { colonyRebelling, empireById } from './query'
 import { Rng } from './rng'
@@ -8,7 +9,10 @@ export function empireVotes(state: GameState, empireId: string): number {
     .filter((colony) => colony.ownerId === empireId && !colonyRebelling(colony))
     .reduce((sum, colony) => sum + colony.pop, 0)
   if (pop <= 0) return 0
-  return Math.ceil(pop / 100)
+  const empire = empireById(state, empireId)
+  const home = empire?.homeStarId ? state.colonies.find((colony) => colony.starId === empire.homeStarId) : undefined
+  const whip = home?.leader && PLATFORM_BY_ID[home.leader.platform].rule === 'councilVote' ? COUNCIL_WHIP_VOTES : 0
+  return Math.ceil(pop / 100) + whip
 }
 
 export function habitableStars(state: GameState): number {

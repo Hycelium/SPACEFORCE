@@ -30,6 +30,8 @@ Each election offers 3 randomly generated candidates. Each candidate has:
   a rare few are extreme outliers. Exact curve is tunable; put constants in `src/data/`.
 
 The 3 options must each involve a real trade-off. No candidate type should always be best.
+Each platform has an `eligibility` of race(s), homeOnly, and an optional trigger. Regular cards fill the ballot.
+A situational card replaces the weakest regular candidate; the ballot never grows past 3.
 
 ## Election timing
 Term length by colony population:
@@ -273,6 +275,13 @@ empires follow the same rules.
 - e) On the player's own planets: fires and protest lights on the night side for unrest, brighter city lights for prosperity,
   the leader's banner in orbit, and a red blip for 3 turns after spies are caught or strike.
 - f) 1 candidate in 4 has a quirk, with its effect in plain words on the card.
+
+**Many platforms (Dec 30)**
+- Existing presets stay. Colonizer stays home-only. Each race has at least four unique platforms.
+- Situational platforms fire on war, threat, plague, game stage by turn (early &lt; 50, mid 50–99, late 100+),
+  low trust, high unrest, council vote soon, or world maturity (pop 60).
+- Religious Fanatics reuse Overrule's `directRule` slider path, keep a 1.5x promise, pay double capital if kept,
+  and do not add Overrule's per-turn unrest.
 
 **Race-matched and foreign leaders (planned, after loyalty is shown)**
 - Candidates normally belong to the planet owner's race and use that race's portrait on the ballot card,

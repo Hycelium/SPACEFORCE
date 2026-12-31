@@ -49,10 +49,14 @@ export function colonyAllocation(colony: Colony, empire: Empire, plan: Plan): Re
   return toHundred({ ...sliders, ship: sliders.ship * scale, def: sliders.def * scale, tech: sliders.tech * scale })
 }
 
-/** Sets a led colony's sliders. Locks are cleared so Eco can always rise to cover pollution. */
+/** Sets a led colony's sliders. Direct rule leaves the sliders alone so Eco can still be reserved. */
 export function applyPlatform(state: GameState, colony: Colony): void {
   const empire = empireById(state, colony.ownerId)
-  if (!colony.leader || !empire) return
+  if (!empire) return
+  if (colony.directRule || !colony.leader) {
+    autoReserveEco(state, colony)
+    return
+  }
   colony.sliders = colonyAllocation(colony, empire, colony.leader)
   colony.locks = defaultLocks()
   autoReserveEco(state, colony)

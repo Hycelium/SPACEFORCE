@@ -31,7 +31,7 @@ export function LeaderCard({ state, colony, budget, dispatch, lockPrefix = 'colo
   ].filter(Boolean)
   return (
     <div className="leader-card" data-testid="leader-card">
-      {colony.directRule ? (
+      {colony.directRule && !leader ? (
         <>
           <p className="leader-goal" data-testid="direct-rule">{directRuleText(colony)}</p>
           <div className={`leader-meter unrest${colony.unrest > 60 ? ' hot' : ''}`}>
@@ -55,6 +55,7 @@ export function LeaderCard({ state, colony, budget, dispatch, lockPrefix = 'colo
           </div>
           <LeaderMeters colony={colony} leader={leader} />
           <CapitalActions state={state} colony={colony} dispatch={dispatch} />
+          {colony.directRule ? <p className="leader-goal" data-testid="direct-rule">You set the sliders this term.</p> : null}
           {notes.length > 0 ? <p className="leader-goal muted">{notes.join(' · ')}</p> : null}
           {leader.goal ? (
             <p className="leader-goal">
@@ -66,7 +67,9 @@ export function LeaderCard({ state, colony, budget, dispatch, lockPrefix = 'colo
           )}
         </>
       ) : null}
-      {colony.directRule ? null : SLIDER_IDS.map((id) => {
+      {colony.directRule && colony.leader && colony.ownerId === state.playerId ? (
+        <ColonySliders state={state} colony={colony} budget={budget} dispatch={dispatch} lockPrefix={lockPrefix} />
+      ) : colony.directRule ? null : SLIDER_IDS.map((id) => {
         const readout = previewColonyReadout(state, colony.starId, id, budget)
         return (
           <div key={id} className="alloc-row" data-testid={`alloc-${id}`}>

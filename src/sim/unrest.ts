@@ -1,4 +1,4 @@
-import { DIRECT_RULE_UNREST, REVOLT_RISK, REVOLT_WARNING_TURNS, TRUST, TRUST_UNREST, UNREST_MAX, UNREST_PER_EXTRA_TERM } from '../data'
+import { DIRECT_RULE_UNREST, LOGICIAN_UNREST, PLATFORM_BY_ID, REVOLT_RISK, REVOLT_WARNING_TURNS, TRUST, TRUST_UNREST, UNREST_MAX, UNREST_PER_EXTRA_TERM } from '../data'
 import { seatCaretaker } from './elections'
 import { enqueueNews } from './events'
 import { isOutlier, nextTerms } from './leaderPower'
@@ -61,7 +61,7 @@ export function tickUnrest(state: GameState, rng: Rng): void {
     const leader = colony.leader
     const empire = empireById(state, colony.ownerId)
     if (!empire) continue
-    if (colony.directRule) {
+    if (colony.directRule && !leader) {
       if (!colonyRebelling(colony)) colony.unrest = Math.min(UNREST_MAX, colony.unrest + DIRECT_RULE_UNREST)
       continue
     }
@@ -71,6 +71,7 @@ export function tickUnrest(state: GameState, rng: Rng): void {
       continue
     }
     colony.unrest = Math.min(UNREST_MAX, colony.unrest + termUnrest(leader, empire.trust) / leader.termTurns)
+    if (PLATFORM_BY_ID[leader.platform].rule === 'calmUnrest') colony.unrest = Math.max(0, colony.unrest - LOGICIAN_UNREST)
     if (colony.rebellionIn !== null) {
       colony.rebellionIn -= 1
       if (colony.rebellionIn <= 0) overthrow(state, colony, rng)

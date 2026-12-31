@@ -67,7 +67,7 @@ export function applyCommand(state: GameState, command: Command): GameState {
     case 'setSlider': {
       const colony = colonyAt(next, command.starId)
       // A leader owns the sliders of the colony it runs.
-      if (colony && colony.ownerId === next.playerId && !colony.leader && !colony.locks[command.slider]) {
+      if (colony && colony.ownerId === next.playerId && (colony.directRule || !colony.leader) && !colony.locks[command.slider]) {
         rebalanceSliders(colony, command.slider, command.value)
         if (command.slider !== 'eco') autoReserveEco(next, colony)
       }
@@ -75,7 +75,7 @@ export function applyCommand(state: GameState, command: Command): GameState {
     }
     case 'toggleLock': {
       const colony = colonyAt(next, command.starId)
-      if (colony && colony.ownerId === next.playerId && !colony.leader) colony.locks[command.slider] = !colony.locks[command.slider]
+      if (colony && colony.ownerId === next.playerId && (colony.directRule || !colony.leader)) colony.locks[command.slider] = !colony.locks[command.slider]
       return next
     }
     case 'electCandidate':
@@ -416,6 +416,9 @@ export function deserializeGame(raw: string): GameState | null {
         colony.leader.doubleEdged ??= false
         colony.leader.backed ??= 0
         colony.leader.termTurns ??= termLength(colony.pop)
+        colony.leader.techsAtSeat ??= 0
+        colony.leader.techsNow ??= colony.leader.techsAtSeat
+        colony.leader.loyaltySwung ??= false
         const owner = parsed.empires.find((empire) => empire.id === colony.ownerId)
         if (owner) colony.leader.face = owner.raceId
       }
@@ -443,6 +446,7 @@ export function deserializeGame(raw: string): GameState | null {
       empire.trust ??= TRUST.start
       empire.capital ??= CAPITAL.start
       empire.promises ??= { kept: 0, broken: 0 }
+      empire.promiseByPlatform ??= {}
       empire.aiDesignCountdown ??= 12
       grantStartingTechs(empire)
     }

@@ -246,6 +246,7 @@ function makeEmpire(id: string, raceId: RaceId, color: string, leaderName: strin
     trust: TRUST.start,
     capital: CAPITAL.start,
     promises: { kept: 0, broken: 0 },
+    promiseByPlatform: {},
   }
 }
 

@@ -18,7 +18,7 @@ describe('campaign promises', () => {
     const { state, home } = game()
     home.pop = 40
     home.factories = 60
-    for (const platform of PLATFORMS.filter((item) => item.goal)) {
+    for (const platform of PLATFORMS.filter((item) => item.goal && item.goal !== 'tech' && item.rule !== 'fanaticSliders')) {
       const plan = { platform: platform.id, traits: [] }
       const popular = makeGoal(state, home, plan, 90)!
       const unpopular = makeGoal(state, home, plan, 25)!
@@ -32,10 +32,11 @@ describe('campaign promises', () => {
     home.pop = 60
     home.factories = 120
     home.waste = 20
-    for (const platform of PLATFORMS.filter((item) => item.goal)) {
+    for (const platform of PLATFORMS.filter((item) => item.goal && item.goal !== 'tech' && item.rule !== 'fanaticSliders')) {
       const world = structuredClone(state)
       const colony = world.colonies.find((item) => item.starId === home.starId)!
       const plan = { platform: platform.id, traits: [] }
+      colony.directRule = false
       colony.leader = { ...colony.leader!, ...plan, goal: makeGoal(world, colony, plan, 80), shipsBuilt: 0, researchDone: 0 }
       for (let turn = termLength(home.pop); turn > 0; turn -= 1) {
         applyPlatform(world, colony)

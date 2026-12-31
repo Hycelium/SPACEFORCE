@@ -1,4 +1,4 @@
-import { CRIPPLE, TRUST, TRUST_LOSS, UNREST_MAX } from '../data'
+import { CRIPPLE, PEACEMAKER_KEEP_TRUST, PLATFORM_BY_ID, PURGE_UNREST, REFORMER_KEEP_TRUST, TRUST, TRUST_LOSS, UNREST_MAX } from '../data'
 import { earnCapital } from './capital'
 import { enqueueNews } from './events'
 import { goalText, promiseKept } from './promises'
@@ -7,9 +7,13 @@ import type { Rng } from './rng'
 import type { Colony, Empire, GameState, Outgoing } from './types'
 
 /** Whether the sitting leader kept his promise. Changes nothing. */
-export function promiseResult(colony: Colony): Outgoing | null {
+export function promiseResult(colony: Colony, state?: GameState): Outgoing | null {
   const { leader } = colony
   if (!leader?.goal) return null
+  if (state && leader.goal.kind === 'tech') {
+    const empire = empireById(state, colony.ownerId)
+    if (empire) leader.techsNow = empire.tech.known.length
+  }
   return { name: leader.name, goal: goalText(leader.goal), kept: promiseKept(colony, leader.goal), trust: 0, scar: 0, capital: 0 }
 }
 
@@ -40,14 +44,23 @@ export function cripplePlanet(state: GameState, colony: Colony): number {
 
 /** Settles the finished term once, when its ballot opens. */
 export function judgeTerm(state: GameState, colony: Colony, rng: Rng): Outgoing | null {
-  const result = promiseResult(colony)
+  const result = promiseResult(colony, state)
   const empire = empireById(state, colony.ownerId)
   if (!result || !empire) return result
   // A snap vote cuts the term short, so an unfinished promise is dropped, not broken.
   if (colony.snapVote && !result.kept) return null
   empire.promises[result.kept ? 'kept' : 'broken'] += 1
-  const { termTurns, doubleEdged } = colony.leader!
-  if (result.kept) return { ...result, trust: changeTrust(empire, TRUST.kept), capital: earnCapital(empire, termTurns, doubleEdged) }
+  const byPlatform = (empire.promiseByPlatform ??= {})
+  const row = (byPlatform[colony.leader!.platform] ??= { kept: 0, broken: 0 })
+  row[result.kept ? 'kept' : 'broken'] += 1
+  const { termTurns, doubleEdged, platform } = colony.leader!
+  const rule = PLATFORM_BY_ID[platform].rule
+  if (result.kept) {
+    const extra = rule === 'reformer' ? REFORMER_KEEP_TRUST - TRUST.kept : rule === 'peaceTrust' ? PEACEMAKER_KEEP_TRUST : 0
+    if (rule === 'purgeUnrest') colony.unrest = Math.min(colony.unrest, PURGE_UNREST)
+    const doubled = doubleEdged || rule === 'fanaticSliders'
+    return { ...result, trust: changeTrust(empire, TRUST.kept + extra), capital: earnCapital(empire, termTurns, doubled) }
+  }
   const loss = rollTrustLoss(rng)
   colony.unrest = Math.min(UNREST_MAX, colony.unrest + loss)
   const trust = changeTrust(empire, -loss)

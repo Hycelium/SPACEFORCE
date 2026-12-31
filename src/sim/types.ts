@@ -79,6 +79,12 @@ export type Leader = Candidate & {
   terms: number
   /** Length of the current term. */
   termTurns: number
+  /** Empire tech count when this term started. Used by pass/fail tech goals. */
+  techsAtSeat: number
+  /** Empire tech count now. Kept in step after research each turn. */
+  techsNow: number
+  /** Shapeshifter loyalty has already swung this term. */
+  loyaltySwung: boolean
 }
 
 /** How the last term ended: `trust` is the change in empire trust, `scar` the maximum population lost for good. */
@@ -125,7 +131,7 @@ export type Colony = {
   leader: Leader | null
   /** The vote is due once `turn` reaches this. Null means the colony holds no elections. */
   nextElectionTurn: number | null
-  /** True after an overrule: no leader, player or classic AI sliders, until the scheduled vote. */
+  /** Player or classic AI sliders: Overrule (no leader) or Religious Fanatics (leader still seated). */
   directRule: boolean
   /** The coming vote was called early, so this term does not count as served. */
   snapVote: boolean
@@ -191,6 +197,8 @@ export type Empire = {
   capital: number
   /** Promises kept and broken over the campaign. */
   promises: { kept: number; broken: number }
+  /** Same counts, split by platform id. */
+  promiseByPlatform?: Record<string, { kept: number; broken: number }>
   /** Turns until the next classic AI redesign cycle (1oom ai_p2_countdown). */
   aiDesignCountdown?: number
   /** Turns until the next classic AI colony-slider rebalance, used while a planet is under direct rule. */

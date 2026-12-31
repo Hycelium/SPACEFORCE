@@ -210,11 +210,11 @@ describe('spies follow loyalty', () => {
       }
     }
     expect(factoryHits).toBe(SEEDS)
-    expect(factoryDamage / SEEDS).toBeCloseTo(9.235, 5)
-    expect(baseHits).toBe(352)
-    expect(baseDamage / SEEDS).toBeCloseTo(1.4375, 5)
+    expect(factoryDamage / SEEDS).toBeCloseTo(8.9725, 5)
+    expect(baseHits).toBe(354)
+    expect(baseDamage / SEEDS).toBeCloseTo(1.545, 5)
     expect(revoltHits).toBe(SEEDS)
-    expect(revoltDamage / SEEDS).toBeCloseTo(13.69, 5)
+    expect(revoltDamage / SEEDS).toBeCloseTo(13.335, 5)
   })
 
   it('gives the same result from the same seed', () => {

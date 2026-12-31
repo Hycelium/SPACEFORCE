@@ -6,8 +6,10 @@ import {
   ELECTIONS_PER_TURN,
   HOME_SHIP_PLATFORMS,
   LEGACY,
+  INFILTRATOR_LOYALTY_MIN,
   LOYALTY_RANGE,
-  PLATFORMS,
+  MACHINE_LOYALTY_MAX,
+  PLATFORM_BY_ID,
   QUALITY_CURVE,
   SUPPORT_RANGE,
   TRAIT_COUNT_ODDS,
@@ -17,6 +19,7 @@ import {
   type RaceId,
   type TraitId,
 } from '../data'
+import { regularPlatforms, situationalPlatforms } from './eligibility'
 import { aiPickCandidate } from './aiVote'
 import { rollFlavor } from './candidateFlavor'
 import { aiBackWinner } from './capital'
@@ -49,9 +52,17 @@ function rollTraits(rng: Rng): TraitId[] {
   return rng.shuffle(TRAITS.map((trait) => trait.id)).slice(0, count)
 }
 
+function rollLoyalty(platform: PlatformId, rng: Rng): number {
+  const rule = PLATFORM_BY_ID[platform].rule
+  if (rule === 'lowLoyalty') return rng.int(LOYALTY_RANGE[0], MACHINE_LOYALTY_MAX)
+  if (rule === 'highLoyalty') return rng.int(INFILTRATOR_LOYALTY_MIN, LOYALTY_RANGE[1])
+  return rng.int(LOYALTY_RANGE[0], LOYALTY_RANGE[1])
+}
+
 function makeCandidate(state: GameState, colony: Colony, platform: PlatformId, id: string, face: RaceId, used: Set<string>, rng: Rng): Candidate {
   const traits = platform === 'caretaker' ? [] : rollTraits(rng)
   const support = rng.int(SUPPORT_RANGE[0], SUPPORT_RANGE[1])
+  const alwaysEdged = PLATFORM_BY_ID[platform].rule === 'alwaysDoubleEdged'
   return {
     id,
     ...rollFlavor(rng, used),
@@ -60,20 +71,52 @@ function makeCandidate(state: GameState, colony: Colony, platform: PlatformId, i
     traits,
     support,
     backed: 0,
-    loyalty: rng.int(LOYALTY_RANGE[0], LOYALTY_RANGE[1]),
+    loyalty: rollLoyalty(platform, rng),
     quality: platform === 'caretaker' ? 1 : rollQuality(rng),
-    doubleEdged: platform !== 'caretaker' && rng.chance(DOUBLE_EDGED_ODDS),
+    doubleEdged: platform !== 'caretaker' && (alwaysEdged || rng.chance(DOUBLE_EDGED_ODDS)),
     goal: makeGoal(state, colony, { platform, traits }, support),
   }
 }
 
-function ballotPlatforms(home: boolean, rng: Rng): PlatformId[] {
-  const pool = PLATFORMS.filter((item) => item.level === 'colony' || (home && item.level === 'home')).map((item) => item.id)
+function ballotPlatforms(state: GameState, colony: Colony, rng: Rng): PlatformId[] {
+  const home = isHomePlanet(state, colony)
+  const pool = regularPlatforms(state, colony)
   const picks = rng.shuffle(pool).slice(0, CANDIDATES_PER_BALLOT)
   if (home && !picks.some((id) => HOME_SHIP_PLATFORMS.includes(id))) {
-    picks[rng.int(0, picks.length - 1)] = rng.pick(HOME_SHIP_PLATFORMS)
+    const ships = HOME_SHIP_PLATFORMS.filter((id) => pool.includes(id))
+    if (ships.length > 0) picks[rng.int(0, picks.length - 1)] = rng.pick(ships)
   }
   return picks
+}
+
+function pickSituational(state: GameState, colony: Colony, rng: Rng): PlatformId | null {
+  const pool = situationalPlatforms(state, colony)
+  if (pool.length === 0) return null
+  const total = pool.reduce((sum, item) => sum + (item.eligibility.weight ?? 1), 0)
+  let roll = rng.next() * total
+  for (const item of pool) {
+    roll -= item.eligibility.weight ?? 1
+    if (roll <= 0) return item.id
+  }
+  return pool[pool.length - 1]!.id
+}
+
+function replaceWeakest(state: GameState, colony: Colony, candidates: Candidate[], situational: PlatformId, face: RaceId, used: Set<string>, rng: Rng, rerolls: number): Candidate[] {
+  const home = isHomePlanet(state, colony)
+  let weakest = 0
+  for (let i = 1; i < candidates.length; i += 1) {
+    if (candidates[i]!.support < candidates[weakest]!.support) weakest = i
+  }
+  if (home && HOME_SHIP_PLATFORMS.includes(candidates[weakest]!.platform)) {
+    const shipCount = candidates.filter((item) => HOME_SHIP_PLATFORMS.includes(item.platform)).length
+    if (shipCount <= 1) {
+      const alt = candidates.findIndex((item, index) => index !== weakest && !HOME_SHIP_PLATFORMS.includes(item.platform))
+      if (alt >= 0) weakest = alt
+    }
+  }
+  const next = candidates.slice()
+  next[weakest] = makeCandidate(state, colony, situational, `${colony.starId}-${state.turn}-${rerolls}-sit`, face, used, rng)
+  return next
 }
 
 /** Ordinary candidates belong to the planet owner's race and use that race's portrait. */
@@ -92,12 +135,14 @@ function standAgain(state: GameState, colony: Colony, leader: Leader): Candidate
 export function rollCandidates(state: GameState, colony: Colony, rng: Rng, rerolls = 0): Candidate[] {
   const used = new Set<string>()
   const face = ownerFace(state, colony)
-  return ballotPlatforms(isHomePlanet(state, colony), rng).map((platform, index) =>
+  const regular = ballotPlatforms(state, colony, rng).map((platform, index) =>
     makeCandidate(state, colony, platform, `${colony.starId}-${state.turn}-${rerolls}-${index}`, face, used, rng),
   )
+  const situational = pickSituational(state, colony, rng)
+  return situational ? replaceWeakest(state, colony, regular, situational, face, used, rng, rerolls) : regular
 }
 
-export function createElection(state: GameState, colony: Colony, rng: Rng, outgoing = promiseResult(colony)): Election {
+export function createElection(state: GameState, colony: Colony, rng: Rng, outgoing = promiseResult(colony, state)): Election {
   const candidates = rollCandidates(state, colony, rng)
   const leader = colony.leader
   const incumbent = leader && leader.platform !== 'caretaker' ? standAgain(state, colony, leader) : null
@@ -113,10 +158,12 @@ function openElection(state: GameState, colony: Colony, rng: Rng): Election {
 /** The term is fixed here. Population changes only affect the length of the next term. */
 export function installLeader(state: GameState, colony: Colony, candidate: Candidate, terms = 1): void {
   const termTurns = termLength(colony.pop)
-  colony.leader = { ...candidate, shipsBuilt: 0, researchDone: 0, terms, termTurns }
+  const known = empireById(state, colony.ownerId)?.tech.known.length ?? 0
+  colony.leader = { ...candidate, shipsBuilt: 0, researchDone: 0, terms, termTurns, techsAtSeat: known, techsNow: known, loyaltySwung: false }
   colony.nextElectionTurn = state.turn + termTurns
   colony.snapVote = false
-  colony.directRule = false
+  colony.directRule = PLATFORM_BY_ID[candidate.platform].rule === 'fanaticSliders'
+  if (colony.directRule) colony.locks = { ship: false, def: false, ind: false, eco: false, tech: false }
   applyPlatform(state, colony)
 }
 
@@ -197,7 +244,7 @@ export function runElections(state: GameState, rng: Rng): void {
       state.events.push({
         id: `vote-delay-${state.turn}-${colony.starId}`,
         turn: state.turn,
-        text: colony.directRule
+        text: colony.directRule && !colony.leader
           ? `Election delayed on ${colony.name}. Direct rule continues.`
           : `Election delayed on ${colony.name}. ${colony.leader!.name} stays on.`,
         starId: colony.starId,

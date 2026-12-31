@@ -1,4 +1,4 @@
-import { PLATFORM_BY_ID, PROMISE_GRACE, PROMISE_PLATFORM_SCALE, PROMISE_SHARE, type GoalKind } from '../data'
+import { FANATIC_PROMISE_MULT, PLATFORM_BY_ID, PROMISE_GRACE, PROMISE_PLATFORM_SCALE, PROMISE_SHARE, type GoalKind } from '../data'
 import { resolveColony } from './colony'
 import { applyPlatform, termLength, type Plan } from './platforms'
 import { empireById, starById } from './query'
@@ -10,6 +10,7 @@ export function goalProgress(colony: Colony, goal: LeaderGoal): number {
   if (goal.kind === 'factories') return colony.factories
   if (goal.kind === 'bases') return colony.bases
   if (goal.kind === 'ships') return colony.leader?.shipsBuilt ?? 0
+  if (goal.kind === 'tech') return Math.max(0, (colony.leader?.techsNow ?? 0) - (colony.leader?.techsAtSeat ?? 0))
   return Math.floor(colony.leader?.researchDone ?? 0)
 }
 
@@ -40,6 +41,7 @@ export function goalText(goal: LeaderGoal): string {
   if (goal.kind === 'factories') return `Reach ${goal.target} factories`
   if (goal.kind === 'bases') return `Reach ${goal.target} missile bases`
   if (goal.kind === 'ships') return `Build ${goal.target} ${goal.target === 1 ? 'ship' : 'ships'}`
+  if (goal.kind === 'tech') return `Finish ${goal.target} new ${goal.target === 1 ? 'technology' : 'technologies'}`
   return `Finish ${goal.target} RP of research`
 }
 
@@ -80,6 +82,7 @@ export function promiseAsk(support: number, platform: Plan['platform']): number 
 export function makeGoal(state: GameState, colony: Colony, plan: Plan, support: number, record = UNKNOWN): LeaderGoal | null {
   const kind = PLATFORM_BY_ID[plan.platform].goal
   if (!kind || !empireById(state, colony.ownerId) || !starById(state, colony.starId)?.planet) return null
+  if (kind === 'tech') return { kind: 'tech', target: 1 }
   const after = forecastTerm(state, colony, plan, record)
   const start = { ...colony, leader: null }
   const share = promiseAsk(support, plan.platform)
@@ -88,6 +91,7 @@ export function makeGoal(state: GameState, colony: Colony, plan: Plan, support: 
     return { now, gain: goalProgress(after, { kind: goal, target: 0 }) - now }
   }
   const own = reach(kind)
-  if (own.gain >= 1) return { kind, target: own.now + Math.max(1, Math.floor(own.gain * share)) }
-  return { kind: 'research', target: Math.max(1, Math.floor(reach('research').gain * share)) }
+  const fanatic = PLATFORM_BY_ID[plan.platform].rule === 'fanaticSliders' ? FANATIC_PROMISE_MULT : 1
+  if (own.gain >= 1) return { kind, target: own.now + Math.max(1, Math.floor(own.gain * share * fanatic)) }
+  return { kind: 'research', target: Math.max(1, Math.floor(reach('research').gain * share * fanatic)) }
 }

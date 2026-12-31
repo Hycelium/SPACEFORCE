@@ -23,6 +23,7 @@ export type SoakReport = {
   trust: { ai: number; aiLowest: number; player: number }
   crippled: number
   promises: { aiKept: number; aiBroken: number; playerKept: number; playerBroken: number }
+  platformKeep: Record<string, { kept: number; broken: number; rate: number }>
 }
 
 /** On even seeds the player always re-elects an outlier; on odd seeds only while no revolt can start. */
@@ -34,7 +35,7 @@ function vote(state: GameState): number {
 
 /** Plays whole campaigns with a player who only votes, and measures how the computer empires hold up. */
 export function runSoak(seeds: number[], watch: (state: GameState) => void = () => undefined, turns = 200): SoakReport {
-  const report: SoakReport = { games: 0, aiEmpires: 0, aiAlive: 0, aiColonies: 0, aiPop: 0, aiRevoltShare: 0, aiRevolts: 0, leaderRevolts: { ai: 0, player: 0, ousted: 0 }, topPower: 1, topTerms: 0, caps: [], trust: { ai: 0, aiLowest: 100, player: 0 }, crippled: 0, promises: { aiKept: 0, aiBroken: 0, playerKept: 0, playerBroken: 0 } }
+  const report: SoakReport = { games: 0, aiEmpires: 0, aiAlive: 0, aiColonies: 0, aiPop: 0, aiRevoltShare: 0, aiRevolts: 0, leaderRevolts: { ai: 0, player: 0, ousted: 0 }, topPower: 1, topTerms: 0, caps: [], trust: { ai: 0, aiLowest: 100, player: 0 }, crippled: 0, promises: { aiKept: 0, aiBroken: 0, playerKept: 0, playerBroken: 0 }, platformKeep: {} }
   let aiTurns = 0
   let revoltTurns = 0
   for (const seed of seeds) {
@@ -71,6 +72,11 @@ export function runSoak(seeds: number[], watch: (state: GameState) => void = () 
     for (const empire of state.empires) {
       report.promises[empire.isPlayer ? 'playerKept' : 'aiKept'] += empire.promises.kept
       report.promises[empire.isPlayer ? 'playerBroken' : 'aiBroken'] += empire.promises.broken
+      for (const [platform, row] of Object.entries(empire.promiseByPlatform ?? {})) {
+        const slot = (report.platformKeep[platform] ??= { kept: 0, broken: 0, rate: 0 })
+        slot.kept += row.kept
+        slot.broken += row.broken
+      }
       if (empire.isPlayer) report.trust.player += empire.trust / seeds.length
       else {
         report.trust.ai += empire.trust / seeds.length / rivals.length
@@ -83,5 +89,9 @@ export function runSoak(seeds: number[], watch: (state: GameState) => void = () 
   report.trust.ai = Math.round(report.trust.ai)
   report.trust.player = Math.round(report.trust.player)
   report.aiRevoltShare = Math.round((revoltTurns / Math.max(1, aiTurns)) * 1000) / 1000
+  for (const slot of Object.values(report.platformKeep)) {
+    const total = slot.kept + slot.broken
+    slot.rate = total === 0 ? 0 : Math.round((slot.kept / total) * 1000) / 1000
+  }
   return report
 }

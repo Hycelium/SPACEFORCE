@@ -78,6 +78,7 @@ function CandidateCard({ candidate, index, block, onBack, onElect }: { candidate
         ))}
       </div>
       <p className="candidate-pitch">{platform.focus} <span className="muted">{platform.tradeoff}</span></p>
+      {platform.eligibility.trigger ? <p className="candidate-goal muted" data-testid={`trigger-${index}`}>Called by the moment</p> : null}
       {candidate.goal ? <p className="candidate-goal">Promise: {goalText(candidate.goal)}{isNumberGoal(candidate.goal) ? <span className="muted"> · kept at {Math.ceil(promiseNeed(candidate.goal) - 1e-9)}</span> : null} <span className="muted">Support {candidate.support}</span></p> : null}
       {candidate.traits.map((id) => (
         <p key={id} className="candidate-trait"><b>{TRAIT_BY_ID[id].name}</b> {traitEffect(TRAIT_BY_ID[id])}</p>

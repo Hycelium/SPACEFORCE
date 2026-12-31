@@ -13,6 +13,7 @@ import { collectCovertCosts, resolveSpies, runAiSpies } from './espionage'
 import { flushGnn, maybeDiplomaticNews, tickGnn } from './events'
 import { exploreArrivals, moveFleets } from './fleet'
 import { resolveInvasion, resolveRebellion } from './ground'
+import { tickPlatformRules } from './eligibility'
 import { applyPlatforms } from './platforms'
 import { colonyAt, colonyRebelling, empireBoostedGross, empireById, refreshExplored, revoltSize, settlerAboard, starById, starContested } from './query'
 import { transportsShotDown } from './transports'
@@ -244,6 +245,7 @@ function finishTurn(state: GameState): GameState {
   resolveColonies(state)
   const rng = new Rng(state.rngState)
   for (const empire of state.empires) advanceEmpireResearch(state, empire, rng)
+  tickPlatformRules(state, rng)
   collectTax(state)
   collectCovert(state)
   updateContact(state)

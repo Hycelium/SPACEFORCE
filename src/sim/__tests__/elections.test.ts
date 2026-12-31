@@ -258,8 +258,9 @@ describe('leaders run the sliders', () => {
     const state = voteOnce(game())
     const colony = home(state)
     colony.factories = 100
-    for (const platform of PLATFORMS) {
+    for (const platform of PLATFORMS.filter((item) => item.rule !== 'fanaticSliders')) {
       colony.locks.eco = true
+      colony.directRule = false
       colony.leader = { ...colony.leader!, platform: platform.id, traits: [] }
       applyPlatform(state, colony)
       const budget = productionBudget(state, colony)

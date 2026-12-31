@@ -1,4 +1,4 @@
-import { DEFENSE_CAP, LEGACY, OUTLIER_GROWTH, OUTLIER_QUALITY, OUTPUT_CAP, QUALITY_OUTPUT } from '../data'
+import { DEFENSE_CAP, LEGACY, OUTLIER_GROWTH, OUTLIER_QUALITY, OUTPUT_CAP, PLATFORM_BY_ID, QUALITY_OUTPUT } from '../data'
 import type { Colony, Leader } from './types'
 
 type Track = Pick<Leader, 'quality' | 'terms'>
@@ -25,7 +25,8 @@ export function termsServed(colony: Pick<Colony, 'leader' | 'snapVote'>): number
 
 /** `raw` is what the leader and past legacies add up to; `value` is what the planet gets after the safety cap. */
 export function planetPower(colony: Pick<Colony, 'leader' | 'legacy'>): { raw: number; value: number } {
-  const raw = (colony.leader ? leaderPower(colony.leader) : 1) * (1 + colony.legacy)
+  const reformer = colony.leader && PLATFORM_BY_ID[colony.leader.platform].rule === 'reformer'
+  const raw = (colony.leader && !reformer ? leaderPower(colony.leader) : 1) * (1 + colony.legacy)
   return { raw, value: Math.min(OUTPUT_CAP, raw) }
 }
 
