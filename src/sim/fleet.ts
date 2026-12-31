@@ -1,21 +1,48 @@
 import { canReach, colonyRebelling, dist, empireById, fleetWarp, shipCount, snapshotStarIntel, starById, travelEta } from './query'
 import type { Fleet, GameState } from './types'
 
+/** One flag per ship of this design aboard: is it on auto-scout? Losses drop flags from the end. */
+export function autoFlags(fleet: Fleet, designId: string): boolean[] {
+  return Array.from({ length: Math.max(0, fleet.ships[designId] ?? 0) }, (_, index) => fleet.autoScouts?.[designId]?.[index] ?? false)
+}
+
+export function setAutoFlags(fleet: Fleet, designId: string, flags: boolean[]): void {
+  const next = { ...fleet.autoScouts }
+  if (flags.includes(true)) next[designId] = flags
+  else delete next[designId]
+  if (Object.keys(next).length > 0) fleet.autoScouts = next
+  else delete fleet.autoScouts
+}
+
+export function addShips(fleet: Fleet, designId: string, flags: boolean[]): void {
+  const all = [...autoFlags(fleet, designId), ...flags]
+  fleet.ships[designId] = all.length
+  setAutoFlags(fleet, designId, all)
+}
+
+/** Splitting takes ships on manual control before auto-scouts. */
 export function splitFleet(state: GameState, fleet: Fleet, ships: Record<string, number>): Fleet {
   const moving: Record<string, number> = {}
+  const movingAuto: Record<string, boolean[]> = {}
   let any = false
   for (const [designId, count] of Object.entries(ships)) {
     const have = fleet.ships[designId] ?? 0
     const take = Math.max(0, Math.min(have, Math.floor(count)))
     if (take > 0) {
+      const flags = autoFlags(fleet, designId)
+      const order = flags.map((_, index) => index).sort((a, b) => Number(flags[a]) - Number(flags[b]) || a - b)
+      const taken = new Set(order.slice(0, take))
       moving[designId] = take
+      movingAuto[designId] = flags.filter((_, index) => taken.has(index))
       fleet.ships[designId] = have - take
+      setAutoFlags(fleet, designId, flags.filter((_, index) => !taken.has(index)))
       any = true
     }
   }
   if (!any) return fleet
   if (shipCount(fleet) <= 0) {
     fleet.ships = moving
+    for (const [designId, flags] of Object.entries(movingAuto)) setAutoFlags(fleet, designId, flags)
     return fleet
   }
   const created: Fleet = {
@@ -31,27 +58,27 @@ export function splitFleet(state: GameState, fleet: Fleet, ships: Record<string,
       speed: fleet.speed,
       arrived: fleet.arrived,
     }
+  for (const [designId, flags] of Object.entries(movingAuto)) setAutoFlags(created, designId, flags)
   state.fleets.push(created)
   return created
 }
 
-export function orderFleet(state: GameState, fleetId: string, destStarId: string, ships: Record<string, number>): boolean {
+/** Returns the fleet that set off, or null if the order was refused. */
+export function orderFleet(state: GameState, fleetId: string, destStarId: string, ships: Record<string, number>): Fleet | null {
   const fleet = state.fleets.find((item) => item.id === fleetId)
   const dest = starById(state, destStarId)
-  if (!fleet || !dest || !fleet.starId) return false
-  if (fleet.starId === destStarId) return false
-  if (!Object.values(ships).some((count) => count > 0)) return false
+  if (!fleet || !dest || !fleet.starId) return null
+  if (fleet.starId === destStarId) return null
+  if (!Object.values(ships).some((count) => count > 0)) return null
   const group = splitFleet(state, fleet, ships)
-  if (group === fleet && shipCount(fleet) > 0 && !Object.values(ships).some((count) => count > 0)) return false
+  if (group === fleet && shipCount(fleet) > 0 && !Object.values(ships).some((count) => count > 0)) return null
   if (!canReach(state, group, dest)) {
     // put ships back if we split
     if (group !== fleet) {
-      for (const [designId, count] of Object.entries(group.ships)) {
-        fleet.ships[designId] = (fleet.ships[designId] ?? 0) + count
-      }
+      for (const designId of Object.keys(group.ships)) addShips(fleet, designId, autoFlags(group, designId))
       state.fleets = state.fleets.filter((item) => item.id !== group.id)
     }
-    return false
+    return null
   }
   group.destStarId = destStarId
   group.fromStarId = group.starId
@@ -59,7 +86,12 @@ export function orderFleet(state: GameState, fleetId: string, destStarId: string
   group.remaining = travelEta(state, { ...group, starId: group.fromStarId }, dest)
   group.speed = fleetWarp(state, group)
   group.arrived = false
-  return true
+  return group
+}
+
+/** The player's own order: ships sent by hand leave auto-scouting. */
+export function sendByHand(state: GameState, fleetId: string, destStarId: string, ships: Record<string, number>): void {
+  delete orderFleet(state, fleetId, destStarId, ships)?.autoScouts
 }
 
 export function recallFleet(state: GameState, fleetId: string): boolean {
@@ -72,6 +104,7 @@ export function recallFleet(state: GameState, fleetId: string): boolean {
   fleet.fromStarId = previousDest
   fleet.remaining = Math.max(1, Math.ceil(Math.hypot(fleet.x - origin.x, fleet.y - origin.y) / Math.max(1, fleet.speed)))
   fleet.arrived = false
+  delete fleet.autoScouts
   return true
 }
 
@@ -79,13 +112,18 @@ export function redirectFleet(state: GameState, fleetId: string, destStarId: str
   const fleet = state.fleets.find((item) => item.id === fleetId)
   const dest = starById(state, destStarId)
   if (!fleet || !dest) return false
-  if (fleet.starId) return orderFleet(state, fleetId, destStarId, fleet.ships)
+  if (fleet.starId) {
+    const sent = orderFleet(state, fleetId, destStarId, fleet.ships)
+    delete sent?.autoScouts
+    return sent !== null
+  }
   if (!fleet.destStarId) return false
   if (!canReach(state, { ...fleet, starId: fleet.fromStarId, destStarId: null }, dest)) return false
   fleet.fromStarId = fleet.destStarId
   fleet.destStarId = destStarId
   fleet.remaining = Math.max(1, Math.ceil(Math.hypot(fleet.x - dest.x, fleet.y - dest.y) / Math.max(1, fleet.speed)))
   fleet.arrived = false
+  delete fleet.autoScouts
   return true
 }
 
@@ -132,9 +170,7 @@ function mergeOrbiting(state: GameState): void {
       kept.push(fleet)
       continue
     }
-    for (const [designId, count] of Object.entries(fleet.ships)) {
-      existing.ships[designId] = (existing.ships[designId] ?? 0) + count
-    }
+    for (const designId of Object.keys(fleet.ships)) addShips(existing, designId, autoFlags(fleet, designId))
   }
   state.fleets = kept
 }

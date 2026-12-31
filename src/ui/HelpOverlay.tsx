@@ -29,7 +29,7 @@ const HELP: Record<string, { title: string; lines: string[] }> = {
   },
   war: {
     title: 'War Room',
-    lines: ['Fleet chores in one place. It is always optional and never holds up Next Turn.', 'Colony Targets appears when a colony ship is idle and a system is in range. Its button shows how many ships are waiting.', 'Send launches one colony ship and leaves its escorts behind. With several idle ships, each card uses the one that arrives soonest.', 'Sort by max pop, planet type, distance, or ETA. Unscouted systems come last and may have no planet.', 'Map selects the star on the Control map. OK, Esc, or a tap outside closes the War Room.'],
+    lines: ['Fleet chores in one place. It is always optional and never holds up Next Turn.', 'Colony Targets appears when a colony ship is idle and a system is in range. Its button shows how many ships are waiting.', 'Send launches one colony ship and leaves its escorts behind. With several idle ships, each card uses the one that arrives soonest.', 'Sort by max pop, planet type, distance, or ETA. Unscouted systems come last and may have no planet.', 'Scouts on Auto fly to the nearest unexplored star in fuel range each turn, and never two to the same star. Auto all scouts also covers new ones. Turn Auto off, or give the ship an order, to take it back.', 'Map selects the star on the Control map. OK, Esc, or a tap outside closes the War Room.'],
   },
   design: {
     title: 'Ship Design',

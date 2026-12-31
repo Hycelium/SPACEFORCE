@@ -105,7 +105,7 @@ function armedShips(fleet: Fleet): Record<string, number> {
 function sendArmed(state: GameState, fleet: Fleet, destStarId: string): boolean {
   const send = armedShips(fleet)
   if (combatShips(send) <= 0) return false
-  return orderFleet(state, fleet.id, destStarId, send)
+  return orderFleet(state, fleet.id, destStarId, send) !== null
 }
 
 function empireCenter(state: GameState, empireId: string): { x: number; y: number } {

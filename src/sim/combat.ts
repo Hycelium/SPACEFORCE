@@ -748,6 +748,7 @@ export function finishBattle(state: GameState): void {
       remaining: 0,
       speed: 1,
       arrived: false,
+      ...(source.autoScouts ? { autoScouts: source.autoScouts } : {}),
     })
   }
   let colony = colonyAt(state, battle.starId)

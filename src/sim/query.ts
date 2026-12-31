@@ -323,6 +323,12 @@ export function isColonyShip(empire: Empire, designId: string): boolean {
   return colonyReach(empire, designId) !== null
 }
 
+/** Any unarmed design that is not a colony ship. Troop transports are not designs, so they never count. */
+export function isScoutShip(empire: Empire, designId: string): boolean {
+  const design = empire.designs.find((item) => item.id === designId)
+  return Boolean(design) && !design!.weapons.some((mount) => mount.count > 0) && !isColonyShip(empire, designId)
+}
+
 /** Settling needs the empire's technology and a colony base on this ship that suits the planet. */
 export function shipCanSettle(empire: Empire, designId: string, star: Star): boolean {
   const reach = colonyReach(empire, designId)

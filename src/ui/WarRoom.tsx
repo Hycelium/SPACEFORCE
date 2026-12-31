@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ENVIRONMENT_DEFS } from '../data'
-import { colonyAt, colonyTargets, playerEmpire, starById, visibleColonyOwner, type ColonyTarget, type Command, type GameState } from '../sim'
+import { colonyAt, colonyTargets, playerEmpire, scoutReports, starById, visibleColonyOwner, type ColonyTarget, type Command, type GameState } from '../sim'
 import { playSfx } from '../audio/sfx'
 import { planetMapUrl } from '../render/planetMesh'
+import { ScoutList } from './ScoutList'
 import { sortTargets, TARGET_SORTS, type TargetSort } from './targetSort'
 
 const turns = (count: number) => `${count} turn${count === 1 ? '' : 's'}`
@@ -50,7 +51,13 @@ export function WarRoom({ state, dispatch, onClose }: {
 }) {
   const [sort, setSort] = useState<TargetSort>('maxPop')
   const { idleShips, targets } = colonyTargets(state)
+  const scouts = scoutReports(state)
   const player = playerEmpire(state)
+  const showOnMap = (starId: string) => {
+    playSfx('click')
+    dispatch({ type: 'selectStar', starId })
+    onClose()
+  }
   return (
     <div className="modal-back" data-testid="war-room" onClick={onClose}>
       <div className="modal war-room" role="dialog" aria-label="War Room" onClick={(event) => event.stopPropagation()}>
@@ -80,20 +87,18 @@ export function WarRoom({ state, dispatch, onClose }: {
                     playSfx('launch')
                     dispatch({ type: 'sendFleet', fleetId: target.fleetId, destStarId: target.starId, ships: { [target.designId]: 1 } })
                   }}
-                  onMap={() => {
-                    playSfx('click')
-                    dispatch({ type: 'selectStar', starId: target.starId })
-                    onClose()
-                  }}
+                  onMap={() => showOnMap(target.starId)}
                 />
               ))}
             </div>
           </section>
-        ) : (
-          <p className="muted" data-testid="war-room-empty">
-            {idleShips ? 'Your idle colony ships have no planet to settle in range. Better fuel or planetology opens more.' : 'Nothing needs you here. Colony Targets appears when a colony ship is idle.'}
-          </p>
-        )}
+        ) : idleShips ? (
+          <p className="muted">Your idle colony ships have no planet to settle in range. Better fuel or planetology opens more.</p>
+        ) : null}
+        {scouts.length ? <ScoutList state={state} scouts={scouts} dispatch={dispatch} onMap={showOnMap} /> : null}
+        {!targets.length && !idleShips && !scouts.length ? (
+          <p className="muted" data-testid="war-room-empty">Nothing needs you here. Idle colony ships and scouts show up in this room.</p>
+        ) : null}
       </div>
     </div>
   )

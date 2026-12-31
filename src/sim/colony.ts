@@ -12,6 +12,7 @@ import {
   growthRate,
   habitableMaxPop,
   industryOutput,
+  isScoutShip,
   maxFactories,
   missileBasePackageCost,
   popPurchaseCost,
@@ -23,7 +24,7 @@ import {
   starById,
   wasteGenerated,
 } from './query'
-import { orderFleet } from './fleet'
+import { addShips, orderFleet } from './fleet'
 import { knows, planetaryShieldClass, planetaryShieldCost, terraformBonus } from './techEffects'
 import type { Colony, Empire, GameState, SliderId } from './types'
 import { SLIDER_IDS } from './types'
@@ -307,7 +308,8 @@ function spawnShip(state: GameState, colony: Colony, designId: string): void {
     }
     state.fleets.push(fleet)
   }
-  fleet.ships[designId] = (fleet.ships[designId] ?? 0) + 1
+  const owner = empireById(state, colony.ownerId)
+  addShips(fleet, designId, [Boolean(owner?.autoScoutAll) && isScoutShip(owner!, designId)])
   if (colony.relocStarId && colony.relocStarId !== colony.starId) {
     orderFleet(state, fleet.id, colony.relocStarId, { [designId]: 1 })
   }

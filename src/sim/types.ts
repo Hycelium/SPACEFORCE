@@ -129,6 +129,8 @@ export type Fleet = {
   remaining: number
   speed: number
   arrived: boolean
+  /** Which scouts aboard are on auto, per design. Read it with `autoFlags`: missing entries are off. */
+  autoScouts?: Record<string, boolean[]>
 }
 
 export type StarIntel = {
@@ -161,6 +163,8 @@ export type Empire = {
   aiDesignTechKey?: string
   aiDesignsCreated?: number
   aiDesignsScrapped?: number
+  /** War Room setting: newly built scouts start on auto. */
+  autoScoutAll?: boolean
 }
 
 export type GameEvent = {
@@ -454,6 +458,8 @@ export type Command =
   | { type: 'sendFleet'; fleetId: string; destStarId: string; ships: Record<string, number> }
   | { type: 'recallFleet'; fleetId: string }
   | { type: 'redirectFleet'; fleetId: string; destStarId: string }
+  | { type: 'setAutoScout'; fleetId: string; designId: string; index: number; on: boolean }
+  | { type: 'setAutoScoutAll'; on: boolean }
   | { type: 'colonize'; accept: boolean; name?: string }
   | { type: 'sendTransports'; fromStarId: string; toStarId: string; pop: number }
   | { type: 'transferReserve'; starId: string; amount: number }

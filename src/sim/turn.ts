@@ -14,6 +14,7 @@ import { exploreArrivals, moveFleets } from './fleet'
 import { resolveInvasion, resolveRebellion } from './ground'
 import { colonyAt, colonyRebelling, empireBoostedGross, empireById, refreshExplored, settlerAboard, starById, starContested } from './query'
 import { transportsShotDown } from './transports'
+import { runAutoScouts } from './scouts'
 import { advanceEmpireResearch } from './research'
 import { Rng } from './rng'
 import type { GameState } from './types'
@@ -27,6 +28,7 @@ export function endTurn(state: GameState): GameState {
   const next = cloneState(state)
   next.events = []
   next.settledStars = []
+  runAutoScouts(next)
   runAi(next)
   moveFleets(next)
   unloadFriendlyTransports(next)

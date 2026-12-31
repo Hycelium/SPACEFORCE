@@ -550,6 +550,21 @@ button { cursor: pointer; }
 .target-unscouted { color: var(--accent); }
 .target-rival { color: var(--bad); }
 .target-actions { display: grid; gap: 0.25rem; margin-top: auto; }
+.scout-all { margin-left: auto; }
+.scout-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.scout-row {
+  display: grid;
+  grid-template-columns: 7rem 9rem minmax(0, 1fr) 4rem 6rem;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem 0.45rem;
+  background: #0c1424;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+.scout-row b, .scout-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scout-target { color: var(--accent); }
 .audio-row { display: grid; gap: 0.2rem; font-size: 0.9rem; }
 .colony-actions { display: grid; grid-template-columns: repeat(3, 1fr); }
 .help-list { margin: 0.4rem 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
@@ -1268,7 +1283,8 @@ button { cursor: pointer; }
   .target-thumb { height: 42px; font-size: 1.3rem; }
   .target-name { font-size: 0.8rem; }
   .target-actions { gap: 0.12rem; }
-  .target-sorts .btn, .target-card .btn { min-height: 28px; }
+  .target-sorts .btn, .target-card .btn, .scout-row .btn, .scout-all.btn { min-height: 28px; }
+  .scout-row { grid-template-columns: 5rem 7rem minmax(0, 1fr) 3.4rem 5rem; gap: 0.3rem; padding: 0.12rem 0.3rem; font-size: 0.72rem; }
 }
 
 .colony-landing {

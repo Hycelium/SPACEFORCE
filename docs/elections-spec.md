@@ -168,7 +168,7 @@ One click sends the ship with the existing `sendFleet` command.
 - [x] War Room screen (`src/ui/WarRoom.tsx`), with a count of waiting colony ships on its button.
 - [x] Colony Targets (`src/sim/warRoom.ts`).
 - [ ] One-click transports.
-- [ ] Auto-scouting.
+- [x] Auto-scouting (`src/sim/scouts.ts`).
 - [ ] Home Council events for colonize / explore / war / research direction.
 - [ ] Later: population moves, ground invasions, military fleet management.
 
@@ -180,6 +180,16 @@ Colony Targets decisions (approved Dec 30):
 - Send launches only the colony ship. Its escorts stay behind.
 - A planet a colony ship is already heading to keeps its card, marked "Ship on the way", with no Send button.
 - A planet counts as colonizable only if the ship itself carries a colony base that suits it.
+
+Auto-scouting rules (Dec 30):
+- Each scout has an Auto toggle. "Auto all scouts" switches every scout, and while it is on new scouts start on auto.
+- Next Turn sends each idle auto-scout to the nearest unexplored star in its own fuel range, closest pair first.
+  A star with one of the player's fleets already on the way is skipped, so no two scouts share a target.
+- The War Room shows the plan before Next Turn carries it out. Unexplored targets are never named.
+- Turning Auto off, or sending, redirecting or recalling the ship by hand, returns it to manual control.
+  A scout already in flight finishes its trip first.
+- A scout is any unarmed design that is not a colony ship.
+- Computer empires keep their own scouting rules (`sendScouts` in `src/sim/aiFleet.ts`).
 
 ### Phase 3: fun layer
 - [ ] Power-law outlier leaders, unrest, telegraphed rebellion, legacy bonus.
