@@ -12,7 +12,7 @@ import { collectCovertCosts, resolveSpies, runAiSpies } from './espionage'
 import { flushGnn, maybeDiplomaticNews, tickGnn } from './events'
 import { exploreArrivals, moveFleets } from './fleet'
 import { resolveInvasion, resolveRebellion } from './ground'
-import { colonyAt, colonyRebelling, empireBoostedGross, empireById, refreshExplored, starById, starContested } from './query'
+import { colonyAt, colonyRebelling, empireBoostedGross, empireById, refreshExplored, settlerAboard, starById, starContested } from './query'
 import { transportsShotDown } from './transports'
 import { advanceEmpireResearch } from './research'
 import { Rng } from './rng'
@@ -330,12 +330,14 @@ export function acceptColonize(state: GameState, accept: boolean, name?: string)
   if (!accept || !star || !fleet) return next
   if (colonyAt(next, star.id) || starContested(next, star.id, next.playerId)) return next
   const empire = empireById(next, next.playerId)!
+  const settler = settlerAboard(empire, fleet, star)
+  if (!settler) return next
   const colonyName = sanitizeColonyName(name, defaultColonyName(star.name))
   const founded = foundColony(next, star.id, empire.id, colonyName)
   const rng = new Rng(next.rngState)
   seatCaretaker(next, founded, rng)
   next.rngState = rng.state
-  fleet.ships.colony = Math.max(0, (fleet.ships.colony ?? 1) - 1)
+  fleet.ships[settler] = (fleet.ships[settler] ?? 1) - 1
   next.events.push({
     id: `founded-${next.turn}-${star.id}`,
     turn: next.turn,

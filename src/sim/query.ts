@@ -312,6 +312,32 @@ export function canColonize(empire: Empire, star: Star): boolean {
   return HOSTILE_ORDER.slice(need).some((env) => open.has(env))
 }
 
+/** Hostile-planet rating of a colony ship: -1 settles ordinary planets only. Null when it is not a colony ship. */
+function colonyReach(empire: Empire, designId: string): number | null {
+  const base = empire.designs.find((item) => item.id === designId)?.specials.find((special) => special.startsWith('colony-'))
+  if (base) return HOSTILE_ORDER.indexOf(base.replace('colony-', ''))
+  return designId === 'colony' ? -1 : null
+}
+
+export function isColonyShip(empire: Empire, designId: string): boolean {
+  return colonyReach(empire, designId) !== null
+}
+
+/** Settling needs the empire's technology and a colony base on this ship that suits the planet. */
+export function shipCanSettle(empire: Empire, designId: string, star: Star): boolean {
+  const reach = colonyReach(empire, designId)
+  if (reach === null || !star.planet || !canColonize(empire, star)) return false
+  if (raceOf(empire).ignoreEnvironment) return true
+  return reach >= HOSTILE_ORDER.indexOf(star.planet.environment)
+}
+
+/** The ship that would be used up settling here: the least specialised one that can do it. */
+export function settlerAboard(empire: Empire, fleet: Fleet, star: Star): string | null {
+  const able = Object.keys(fleet.ships).filter((id) => (fleet.ships[id] ?? 0) > 0 && shipCanSettle(empire, id, star))
+  able.sort((a, b) => colonyReach(empire, a)! - colonyReach(empire, b)!)
+  return able[0] ?? null
+}
+
 export function difficultyBonus(state: GameState, empire: Empire): number {
   return empire.isPlayer ? 1 : DIFFICULTY_AI_BONUS[state.difficulty]
 }

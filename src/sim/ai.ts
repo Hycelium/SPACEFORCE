@@ -1,15 +1,14 @@
-import { DIFFICULTY_INDEX, ENVIRONMENT_DEFS } from '../data'
+import { DIFFICULTY_INDEX } from '../data'
 import { colonyShipCanSettle, moveAiShips } from './aiFleet'
 import { colonyShipId, designAiShips, newestWarships } from './aiDesign'
 import { atWar, needsColonyShip, OBJECTIVE_WEIGHTS } from './aiVote'
 import { foundColony } from './colony'
 import { seatCaretaker } from './elections'
 import {
-  canColonize,
   colonyAt,
   empireById,
-  raceOf,
   starById,
+  settlerAboard,
   starContested,
 } from './query'
 import { Rng } from './rng'
@@ -159,40 +158,15 @@ function tryColonize(state: GameState, empireId: string): void {
   }
 }
 
-function fleetCanSettle(state: GameState, fleet: { ownerId: string; ships: Record<string, number> }, starId: string): boolean {
-  const empire = empireById(state, fleet.ownerId)
-  const star = starById(state, starId)
-  if (!empire || !star?.planet) return false
-  if (raceOf(empire).ignoreEnvironment || !ENVIRONMENT_DEFS[star.planet.environment].hostile) return true
-  const order = ['barren', 'tundra', 'dead', 'inferno', 'toxic', 'radiated']
-  const need = order.indexOf(star.planet.environment)
-  for (const [designId, count] of Object.entries(fleet.ships)) {
-    if (count <= 0) continue
-    const design = empire.designs.find((item) => item.id === designId)
-    if (!design) continue
-    const reach = design.specials.find((special) => special.startsWith('colony-'))?.replace('colony-', '') ?? 'standard'
-    if (reach === 'standard') continue
-    if (order.indexOf(reach) >= need) return true
-  }
-  return false
-}
-
 export function playerColonizeReady(state: GameState): { starId: string; fleetId: string } | null {
   const player = state.playerId
   for (const fleet of state.fleets) {
     if (fleet.ownerId !== player || !fleet.starId) continue
     const empire = empireById(state, player)
     if (!empire) continue
-    const hasColony = Object.entries(fleet.ships).some(([designId, count]) => {
-      if (count <= 0) return false
-      const design = empire.designs.find((item) => item.id === designId)
-      return designId === 'colony' || Boolean(design?.specials.some((special) => special.startsWith('colony-')))
-    })
-    if (!hasColony) continue
     const star = starById(state, fleet.starId)
-    if (!star || colonyAt(state, star.id) || !canColonize(empire, star)) continue
+    if (!star || colonyAt(state, star.id) || !settlerAboard(empire, fleet, star)) continue
     if (starContested(state, star.id, player)) continue
-    if (!fleetCanSettle(state, fleet, star.id)) continue
     return { starId: star.id, fleetId: fleet.id }
   }
   return null

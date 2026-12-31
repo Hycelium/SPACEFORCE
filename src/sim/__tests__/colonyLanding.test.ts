@@ -77,6 +77,47 @@ describe('colony name validation', () => {
   })
 })
 
+describe('settling uses up one colony ship', () => {
+  /** Adds a player design carrying the given colony base, as the Design screen would. */
+  function addColonyDesign(state: GameState, id: string, special: string): void {
+    const player = state.empires.find((empire) => empire.id === state.playerId)!
+    const standard = player.designs.find((design) => design.id === 'colony')!
+    player.designs.push({ ...structuredClone(standard), id, name: id, specials: [special] })
+  }
+
+  it('consumes a custom-designed colony ship', () => {
+    const state = landingGame()
+    addColonyDesign(state, 'des-ark', 'colony-standard')
+    const pending = placeColonyShip(state, state.playerId)
+    state.fleets.find((fleet) => fleet.id === pending.fleetId)!.ships = { 'des-ark': 2, scout: 1 }
+    state.pendingColonize = pending
+    const after = applyCommand(state, { type: 'colonize', accept: true })
+    expect(colonyAt(after, pending.starId)?.ownerId).toBe(state.playerId)
+    const ships = after.fleets.find((fleet) => fleet.id === pending.fleetId)!.ships
+    expect(ships['des-ark']).toBe(1)
+    expect(ships.scout).toBe(1)
+  })
+
+  it('consumes the ship that can settle the planet, and saves the special one when a plain one will do', () => {
+    for (const [environment, used, kept] of [['barren', 'des-barren', 'colony'], ['arid', 'colony', 'des-barren']] as const) {
+      const state = landingGame()
+      addColonyDesign(state, 'des-barren', 'colony-barren')
+      const player = state.empires.find((empire) => empire.id === state.playerId)!
+      player.tech.known.push('env-barren')
+      const pending = placeColonyShip(state, state.playerId)
+      const star = state.stars.find((item) => item.id === pending.starId)!
+      star.planet!.environment = environment
+      expect(canColonize(player, star)).toBe(true)
+      state.fleets.find((fleet) => fleet.id === pending.fleetId)!.ships = { 'des-barren': 1, colony: 1 }
+      state.pendingColonize = pending
+      const after = applyCommand(state, { type: 'colonize', accept: true })
+      const ships = after.fleets.find((fleet) => fleet.id === pending.fleetId)!.ships
+      expect(ships[used] ?? 0).toBe(0)
+      expect(ships[kept]).toBe(1)
+    }
+  })
+})
+
 describe('AI colonies skip the landing scene', () => {
   it('lets the AI found a colony without pendingColonize', () => {
     const state = landingGame(9)
