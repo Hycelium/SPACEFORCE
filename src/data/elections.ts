@@ -220,6 +220,8 @@ export const AI_DOUBLE_EDGED_APPEAL = 0.9
 /** Political Capital comes only from kept promises: 1 point per `turnsPerPoint` turns of the term, times `doubleEdged` for those leaders. */
 export const CAPITAL = { start: 0, max: 20, turnsPerPoint: 5, doubleEdged: 2 } as const
 export const CAPITAL_COST = { back: 2, reroll: 2, calm: 3, snap: 4, overrule: 5 } as const
+/** Unrest added each turn while a planet is under direct rule after an overrule. */
+export const DIRECT_RULE_UNREST = 3
 /** Support added by backing a candidate. */
 export const BACKING_SUPPORT = 15
 /** Unrest removed by calming a planet. */

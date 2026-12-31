@@ -2,6 +2,7 @@ import { PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID } from '../data'
 import { goalProgress, goalText, isOutlier, loyaltyBand, promiseOnTrack, SLIDER_IDS, type Colony, type Command, type GameState } from '../sim'
 import { previewColonyReadout } from './colonyPreview'
 import { CapitalActions } from './CapitalActions'
+import { ColonySliders } from './ColonySliders'
 import { LeaderMeters } from './LeaderMeters'
 import { publicUrl } from './publicUrl'
 import { SLIDER_LABEL } from './sliderLabel'
@@ -14,8 +15,12 @@ function voteText(state: GameState, colony: Colony): string {
   return `Term ends turn ${colony.nextElectionTurn}`
 }
 
-/** Who runs this colony, what they promised, and where the money goes. Read-only: the vote is the control. */
-export function LeaderCard({ state, colony, budget, dispatch }: { state: GameState; colony: Colony; budget: number; dispatch: (command: Command) => void }) {
+function directRuleText(colony: Colony): string {
+  return colony.nextElectionTurn === null ? 'Direct rule' : `Direct rule until turn ${colony.nextElectionTurn}`
+}
+
+/** Who runs this colony, what they promised, and where the money goes. Direct rule restores the slider UI. */
+export function LeaderCard({ state, colony, budget, dispatch, lockPrefix = 'colony' }: { state: GameState; colony: Colony; budget: number; dispatch: (command: Command) => void; lockPrefix?: string }) {
   const leader = colony.leader
   const platform = leader ? PLATFORM_BY_ID[leader.platform] : null
   const notes = [
@@ -26,7 +31,15 @@ export function LeaderCard({ state, colony, budget, dispatch }: { state: GameSta
   ].filter(Boolean)
   return (
     <div className="leader-card" data-testid="leader-card">
-      {leader && platform ? (
+      {colony.directRule ? (
+        <>
+          <p className="leader-goal" data-testid="direct-rule">{directRuleText(colony)}</p>
+          <div className={`leader-meter unrest${colony.unrest > 60 ? ' hot' : ''}`}>
+            <span>Unrest <b data-testid="leader-unrest">{Math.round(colony.unrest)}</b></span>
+          </div>
+          {colony.ownerId === state.playerId ? <ColonySliders state={state} colony={colony} budget={budget} dispatch={dispatch} lockPrefix={lockPrefix} /> : null}
+        </>
+      ) : leader && platform ? (
         <>
           <div className="leader-card-head">
             <img src={publicUrl(speciesPortrait(leader.face))} alt="" style={{ borderColor: platform.color }} />
@@ -53,7 +66,7 @@ export function LeaderCard({ state, colony, budget, dispatch }: { state: GameSta
           )}
         </>
       ) : null}
-      {SLIDER_IDS.map((id) => {
+      {colony.directRule ? null : SLIDER_IDS.map((id) => {
         const readout = previewColonyReadout(state, colony.starId, id, budget)
         return (
           <div key={id} className="alloc-row" data-testid={`alloc-${id}`}>

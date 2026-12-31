@@ -1,4 +1,4 @@
-import { REVOLT_RISK, REVOLT_WARNING_TURNS, TRUST, TRUST_UNREST, UNREST_MAX, UNREST_PER_EXTRA_TERM } from '../data'
+import { DIRECT_RULE_UNREST, REVOLT_RISK, REVOLT_WARNING_TURNS, TRUST, TRUST_UNREST, UNREST_MAX, UNREST_PER_EXTRA_TERM } from '../data'
 import { seatCaretaker } from './elections'
 import { enqueueNews } from './events'
 import { isOutlier, nextTerms } from './leaderPower'
@@ -60,7 +60,12 @@ export function tickUnrest(state: GameState, rng: Rng): void {
   for (const colony of state.colonies) {
     const leader = colony.leader
     const empire = empireById(state, colony.ownerId)
-    if (!leader || !empire) continue
+    if (!empire) continue
+    if (colony.directRule) {
+      if (!colonyRebelling(colony)) colony.unrest = Math.min(UNREST_MAX, colony.unrest + DIRECT_RULE_UNREST)
+      continue
+    }
+    if (!leader) continue
     if (colonyRebelling(colony)) {
       colony.rebellionIn = null
       continue

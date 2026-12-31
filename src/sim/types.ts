@@ -125,6 +125,8 @@ export type Colony = {
   leader: Leader | null
   /** The vote is due once `turn` reaches this. Null means the colony holds no elections. */
   nextElectionTurn: number | null
+  /** True after an overrule: no leader, player or classic AI sliders, until the scheduled vote. */
+  directRule: boolean
   /** The coming vote was called early, so this term does not count as served. */
   snapVote: boolean
   buildDesignId: string
@@ -191,6 +193,8 @@ export type Empire = {
   promises: { kept: number; broken: number }
   /** Turns until the next classic AI redesign cycle (1oom ai_p2_countdown). */
   aiDesignCountdown?: number
+  /** Turns until the next classic AI colony-slider rebalance, used while a planet is under direct rule. */
+  aiSliderCountdown?: number
   /** Fingerprint of ship-design tech; AI redesigns when this changes. */
   aiDesignTechKey?: string
   aiDesignsCreated?: number

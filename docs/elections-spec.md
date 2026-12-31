@@ -254,14 +254,18 @@ empires follow the same rules.
 **Political Capital**
 - Earned only by keeping a promise: 1 point per 5 turns of the term. Starts at 0, holds at most 20, never refills by itself.
 - Costs: back a candidate 2 (+15 support), reroll the ballot 2, calm a planet 3 (-20 unrest), snap election 4, overrule 5.
-- Overrule removes the leader at once. A Caretaker runs the planet until the scheduled vote.
+- Overrule removes the leader at once. The planet is under direct rule until the scheduled vote: the player sets
+  the five sliders with the original slider UI and locks. There is no promise, no trust or unrest penalty for results,
+  no Political Capital earned, and no legacy. Unrest rises by `DIRECT_RULE_UNREST` (3) each turn. The planet card and
+  Planet View show "Direct rule until turn N". The normal ballot returns at that election.
 - Snap elections are held at the end of the turn they are called and count toward the cap of 2 elections per turn.
 - A snap vote drops an unfinished promise without a penalty; one already kept still pays. The cut term does not count as
   served, so snap votes cannot rush an outlier's bonus or a legacy.
 - Backing works once per candidate per ballot. Calming a planet to 60 or less calls off a brewing revolt. Overruling
   halves unrest, calls off the revolt, and leaves no legacy.
-- Computer empires calm a brewing revolt if they can afford it, otherwise overrule. With spare points they back weak
-  winners, and with 8 or more they accept up to a 15% revolt risk to keep an outlier. They do not reroll or call snap votes.
+- Computer empires calm a brewing revolt if they can afford it, otherwise overrule. Under direct rule they run that
+  planet with their pre-elections slider logic. With spare points they back weak winners, and with 8 or more they accept
+  up to a 15% revolt risk to keep an outlier. They do not reroll or call snap votes.
 
 **Steps d to f (after the playtest)**
 - d) Saboteurs prefer disloyal leaders and do better against them, and average loyalty slightly shifts technology theft.

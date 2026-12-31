@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BACKING_SUPPORT, CAPITAL, CAPITAL_COST } from '../../data'
+import { BACKING_SUPPORT, CAPITAL, CAPITAL_COST, DIRECT_RULE_UNREST } from '../../data'
 import {
   applyCommand,
   capitalBlock,
@@ -12,6 +12,7 @@ import {
   goalProgress,
   judgeTerm,
   playerEmpire,
+  runAi,
   runElections,
   serializeGame,
   spendAiCapital,
@@ -111,15 +112,65 @@ describe('spending between elections', () => {
     expect(capitalBlock(state, home, 'calm')).toBe('The planet is calm')
   })
 
-  it('overrules a leader: a caretaker serves until the scheduled vote, with no verdict and no legacy', () => {
+  it('overrules a leader: direct rule lasts until the scheduled vote, with no verdict and no legacy', () => {
     const { state, home } = game()
     Object.assign(home, { unrest: 80, rebellionIn: 1 })
     home.leader!.terms = 4
     const next = act(state, 'overruleLeader')
-    expect(homeOf(next)).toMatchObject({ unrest: 40, rebellionIn: null, legacy: 0, nextElectionTurn: home.nextElectionTurn })
-    expect(homeOf(next).leader).toMatchObject({ platform: 'caretaker', goal: null })
+    expect(homeOf(next)).toMatchObject({ unrest: 40, rebellionIn: null, legacy: 0, nextElectionTurn: home.nextElectionTurn, leader: null, directRule: true })
     expect(playerEmpire(next)).toMatchObject({ capital: 10 - CAPITAL_COST.overrule, trust: playerEmpire(state).trust })
     expect(act(next, 'overruleLeader')).toEqual(next)
+  })
+
+  it('lets the player edit sliders only under direct rule', () => {
+    const { state, home } = game()
+    const led = applyCommand(state, { type: 'setSlider', starId: home.starId, slider: 'tech', value: 100 })
+    expect(homeOf(led).sliders).toEqual(home.sliders)
+    expect(homeOf(applyCommand(state, { type: 'toggleLock', starId: home.starId, slider: 'eco' })).locks.eco).toBe(false)
+    const ruled = act(state, 'overruleLeader')
+    const moved = applyCommand(ruled, { type: 'setSlider', starId: home.starId, slider: 'eco', value: 40 })
+    expect(homeOf(moved).sliders.eco).toBe(40)
+    const locked = applyCommand(moved, { type: 'toggleLock', starId: home.starId, slider: 'eco' })
+    expect(homeOf(locked).locks.eco).toBe(true)
+    expect(homeOf(applyCommand(locked, { type: 'setSlider', starId: home.starId, slider: 'eco', value: 0 })).sliders.eco).toBe(40)
+  })
+
+  it('raises unrest by DIRECT_RULE_UNREST each turn of direct rule', () => {
+    const { state, home } = game()
+    home.unrest = 20
+    const ruled = act(state, 'overruleLeader')
+    expect(homeOf(ruled).unrest).toBe(10)
+    const next = clearBlocks(applyCommand(ruled, { type: 'endTurn' }))
+    expect(homeOf(next).unrest).toBe(10 + DIRECT_RULE_UNREST)
+  })
+
+  it('earns no capital and holds no verdict while the planet is under direct rule', () => {
+    const { state, home } = game(0)
+    home.leader!.shipsBuilt = 2
+    home.leader!.goal = { kind: 'ships', target: 2 }
+    playerEmpire(state).capital = 10
+    const ruled = act(state, 'overruleLeader')
+    expect(judgeTerm(ruled, homeOf(ruled), new Rng(1))).toBeNull()
+    expect(capitalOf(ruled)).toBe(10 - CAPITAL_COST.overrule)
+    expect(playerEmpire(ruled).trust).toBe(playerEmpire(state).trust)
+  })
+
+  it('returns the normal ballot when the scheduled election arrives', () => {
+    const { state, home } = game()
+    home.nextElectionTurn = state.turn + 1
+    const ruled = act(state, 'overruleLeader')
+    let next = applyCommand(ruled, { type: 'endTurn' })
+    for (let guard = 0; guard < 20 && next.pendingElection?.starId !== home.starId; guard += 1) {
+      next = clearBlocks(next)
+      if (next.pendingElection?.starId === home.starId) break
+      next = applyCommand(next, { type: 'endTurn' })
+    }
+    expect(next.pendingElection?.starId).toBe(home.starId)
+    expect(next.pendingElection!.candidates).toHaveLength(3)
+    expect(next.pendingElection!.incumbent).toBeNull()
+    const voted = applyCommand(next, { type: 'electCandidate', starId: home.starId, candidateId: next.pendingElection!.candidates[0]!.id })
+    expect(homeOf(voted).directRule).toBe(false)
+    expect(homeOf(voted).leader?.platform).not.toBe('caretaker')
   })
 })
 
@@ -186,8 +237,22 @@ describe('computer empires', () => {
     const calmed = brewing(6, 95)
     expect(calmed).toMatchObject({ unrest: 55, rebellionIn: null })
     expect(calmed.leader!.platform).not.toBe('caretaker')
-    expect(brewing(5, 95).leader!.platform).toBe('caretaker')
+    expect(brewing(5, 95)).toMatchObject({ leader: null, directRule: true })
     expect(brewing(2, 65)).toMatchObject({ unrest: 65, rebellionIn: 3 })
+  })
+
+  it('runs classic slider logic on a planet under direct rule', () => {
+    const { state } = game()
+    const colony = state.colonies.find((item) => item.ownerId !== state.playerId)!
+    Object.assign(colony, { unrest: 95, rebellionIn: 3 })
+    state.empires.find((empire) => empire.id === colony.ownerId)!.capital = 5
+    spendAiCapital(state, new Rng(1))
+    expect(colony).toMatchObject({ leader: null, directRule: true })
+    colony.sliders = { ship: 0, def: 0, ind: 0, eco: 100, tech: 0 }
+    state.empires.find((empire) => empire.id === colony.ownerId)!.aiSliderCountdown = 1
+    runAi(state)
+    expect(colony.sliders).not.toEqual({ ship: 0, def: 0, ind: 0, eco: 100, tech: 0 })
+    expect(colony.sliders.ship + colony.sliders.def + colony.sliders.ind + colony.sliders.eco + colony.sliders.tech).toBe(100)
   })
 })
 
@@ -195,12 +260,15 @@ it('gives older saves no capital and an unbacked ballot', () => {
   const raw = JSON.parse(serializeGame(createGame({ seed: 9, galaxySize: 'small', difficulty: 'average', opponents: 1, raceId: 'terran', color: '#3aa0ff', leaderName: 'Chancellor', homeworldName: 'Terra' })))
   raw.version = 4
   for (const empire of raw.empires) delete empire.capital
-  for (const colony of raw.colonies) delete colony.snapVote
+  for (const colony of raw.colonies) {
+    delete colony.snapVote
+    delete colony.directRule
+  }
   delete raw.pendingElection.rerolls
   for (const candidate of raw.pendingElection.candidates) delete candidate.backed
   const loaded = deserializeGame(JSON.stringify(raw))!
   expect(loaded.empires.every((empire) => empire.capital === 0)).toBe(true)
-  expect(loaded.colonies.every((colony) => colony.snapVote === false)).toBe(true)
+  expect(loaded.colonies.every((colony) => colony.snapVote === false && colony.directRule === false)).toBe(true)
   expect(loaded.pendingElection).toMatchObject({ rerolls: 0 })
   expect(loaded.pendingElection!.candidates.every((item) => item.backed === 0)).toBe(true)
 })

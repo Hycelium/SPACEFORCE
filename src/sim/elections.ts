@@ -116,6 +116,7 @@ export function installLeader(state: GameState, colony: Colony, candidate: Candi
   colony.leader = { ...candidate, shipsBuilt: 0, researchDone: 0, terms, termTurns }
   colony.nextElectionTurn = state.turn + termTurns
   colony.snapVote = false
+  colony.directRule = false
   applyPlatform(state, colony)
 }
 
@@ -183,8 +184,8 @@ export function openFirstElections(state: GameState, rng: Rng): void {
  */
 export function runElections(state: GameState, rng: Rng): void {
   for (const empire of state.empires) {
-    const led = state.colonies.filter((colony) => colony.ownerId === empire.id && colony.leader && colony.nextElectionTurn !== null)
-    const due = led
+    const voting = state.colonies.filter((colony) => colony.ownerId === empire.id && colony.nextElectionTurn !== null && (colony.leader || colony.directRule))
+    const due = voting
       .filter((colony) => colony.nextElectionTurn! <= state.turn && !colonyRebelling(colony))
       .sort((a, b) => a.nextElectionTurn! - b.nextElectionTurn!)
     for (const colony of due.slice(0, ELECTIONS_PER_TURN)) {
@@ -196,7 +197,9 @@ export function runElections(state: GameState, rng: Rng): void {
       state.events.push({
         id: `vote-delay-${state.turn}-${colony.starId}`,
         turn: state.turn,
-        text: `Election delayed on ${colony.name}. ${colony.leader!.name} stays on.`,
+        text: colony.directRule
+          ? `Election delayed on ${colony.name}. Direct rule continues.`
+          : `Election delayed on ${colony.name}. ${colony.leader!.name} stays on.`,
         starId: colony.starId,
       })
     }

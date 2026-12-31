@@ -1,5 +1,6 @@
 import { AI_CAPITAL, BACKING_SUPPORT, CALM_UNREST, CAPITAL, CAPITAL_COST, REVOLT_RISK, UNREST_KEPT_BY_NEW_LEADER } from '../data'
-import { makeCaretaker, installLeader, rollCandidates } from './elections'
+import { defaultLocks } from './colony'
+import { rollCandidates } from './elections'
 import { nextTerms } from './leaderPower'
 import { makeGoal } from './promises'
 import { colonyAt, colonyRebelling, empireById } from './query'
@@ -84,28 +85,28 @@ export function callSnapElection(state: GameState, colony: Colony): boolean {
   return true
 }
 
-/** The leader goes at once, with no verdict on his promise and no legacy. A caretaker serves until the scheduled vote. */
-export function overruleLeader(state: GameState, colony: Colony, rng: Rng): boolean {
+/** The leader goes at once, with no verdict on his promise and no legacy. Direct rule lasts until the scheduled vote. */
+export function overruleLeader(state: GameState, colony: Colony): boolean {
   if (!pay(state, colony, 'overrule')) return false
   const { name } = colony.leader!
-  const scheduled = colony.nextElectionTurn
-  installLeader(state, colony, makeCaretaker(state, colony, rng))
-  colony.nextElectionTurn = scheduled
+  colony.leader = null
+  colony.directRule = true
+  colony.locks = defaultLocks()
   colony.unrest *= UNREST_KEPT_BY_NEW_LEADER
   colony.rebellionIn = null
-  report(state, colony, 'overrule', `${name} is removed from office on ${colony.name}. A caretaker serves until the next vote.`)
+  report(state, colony, 'overrule', `${name} is removed from office on ${colony.name}. Direct rule until turn ${colony.nextElectionTurn}.`)
   return true
 }
 
 /** Computer empires save capital for revolts: calm the planet if they can afford to, otherwise remove the leader. */
-export function spendAiCapital(state: GameState, rng: Rng): void {
+export function spendAiCapital(state: GameState, _rng?: Rng): void {
   for (const colony of state.colonies) {
     const empire = empireById(state, colony.ownerId)
     if (!empire || empire.isPlayer || colony.rebellionIn === null) continue
     const visits = Math.ceil((colony.unrest - REVOLT_RISK.from) / CALM_UNREST)
     if (visits * CAPITAL_COST.calm <= empire.capital) {
       while (colony.rebellionIn !== null && calmUnrest(state, colony));
-    } else overruleLeader(state, colony, rng)
+    } else overruleLeader(state, colony)
   }
 }
 
@@ -122,7 +123,7 @@ export function spendPlayerCapital(state: GameState, action: CapitalAction, star
   const rng = new Rng(state.rngState)
   if (action === 'calm') calmUnrest(state, colony)
   else if (action === 'snap') callSnapElection(state, colony)
-  else if (action === 'overrule') overruleLeader(state, colony, rng)
+  else if (action === 'overrule') overruleLeader(state, colony)
   else if (election?.starId === starId) {
     const candidate = [...election.candidates, election.incumbent].find((item) => item?.id === candidateId)
     if (action === 'reroll') rerollBallot(state, colony, election, rng)

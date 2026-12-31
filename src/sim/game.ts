@@ -410,6 +410,7 @@ export function deserializeGame(raw: string): GameState | null {
       colony.rebellionIn ??= null
       colony.legacy ??= 0
       colony.snapVote ??= false
+      colony.directRule ??= false
       if (colony.leader) {
         colony.leader.terms ??= 1
         colony.leader.doubleEdged ??= false

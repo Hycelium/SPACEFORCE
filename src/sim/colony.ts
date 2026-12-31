@@ -342,6 +342,7 @@ export function foundColony(state: Pick<GameState, 'stars' | 'colonies'>, starId
     locks: defaultLocks(),
     leader: null,
     nextElectionTurn: null,
+    directRule: false,
     snapVote: false,
     buildDesignId: 'colony',
     shipProgress: 0,
