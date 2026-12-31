@@ -16,6 +16,7 @@ import {
   visibleFleets,
 } from '../index'
 import type { GameState } from '../types'
+import { environmentMark } from '../../ui/mapMarks'
 
 function fogGame(seed = 7): GameState {
   return createGame({
@@ -49,6 +50,24 @@ describe('MOO1 fog of war and scanner visibility', () => {
     const home = state.colonies.find((colony) => colony.ownerId === player.id)!
     expect(explored(player, home.starId)).toBe(true)
     expect(visibleColonyOwner(state, player, home.starId)).toBe(player.id)
+  })
+
+  it('marks every unexplored star alike in the Map environments mode', () => {
+    const state = fogGame()
+    const player = playerEmpire(state)
+    const star = state.stars.find((item) => item.planet && !item.orion && !explored(player, item.id))!
+    const mark = () => environmentMark(player, star)
+    star.planet!.environment = 'jungle'
+    const friendly = mark()
+    star.planet!.environment = 'radiated'
+    expect(mark()).toEqual(friendly)
+    const planet = star.planet
+    star.planet = null
+    expect(mark()).toEqual(friendly)
+    star.planet = planet
+    player.explored.push(star.id)
+    expect(mark()).not.toEqual(friendly)
+    expect(mark().text).toBe('R')
   })
 
   it('hides AI fleets in transit outside scanner range and reveals them inside it', () => {

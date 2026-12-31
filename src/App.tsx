@@ -28,7 +28,6 @@ import {
 } from './audio/sfx'
 import {
   applyCommand,
-  canColonize,
   canReach,
   colonyAt,
   colonyNet,
@@ -82,6 +81,7 @@ import { BUILD_ID } from './ui/buildId'
 import { HelpOverlay } from './ui/HelpOverlay'
 import { ElectionModal } from './ui/ElectionModal'
 import { LeaderCard } from './ui/LeaderCard'
+import { environmentMark } from './ui/mapMarks'
 import { SaveLoadScreen } from './ui/SaveLoadScreen'
 import { hasAnySave, migrateLegacySave, readLatestSave, writeAutosave } from './ui/saveSlots'
 import type { GalaxyHit } from './render/galaxyView'
@@ -839,13 +839,13 @@ export default function App() {
             }).map((star) => {
               const explored = player.explored.includes(star.id)
               const ownerId = visibleColonyOwner(state, player, star.id)
-              const env = star.planet ? ENVIRONMENT_DEFS[star.planet.environment] : null
+              const environment = environmentMark(player, star)
               const fleets = visibleFleets(state, player).filter((fleet) => fleet.starId === star.id)
               return (
                 <button key={star.id} className="map-star" onClick={() => { dispatch({ type: 'selectStar', starId: star.id }); setOverlay(null) }}>
                   <b>{explored ? star.name : 'Unexplored'}</b>
                   {mapMode === 'colonies' && <span style={{ color: ownerId ? empireById(state, ownerId)?.color : '#89a' }}>{ownerId ? '▲' : explored ? '·' : '?'}</span>}
-                  {mapMode === 'environments' && <span style={{ color: env && canColonize(player, star) ? '#6dff8a' : '#ff6b6b' }}>{explored ? env?.letter ?? '-' : '?'}</span>}
+                  {mapMode === 'environments' && <span style={{ color: environment.color }}>{environment.text}</span>}
                   {mapMode === 'minerals' && <span>{explored ? (star.planet ? SPECIAL_LABEL[star.planet.special] || 'Average' : 'None') : '?'}</span>}
                   {mapMode === 'fleets' && <span>{fleets.length ? `${fleets.length} fleet` : '—'}</span>}
                 </button>
