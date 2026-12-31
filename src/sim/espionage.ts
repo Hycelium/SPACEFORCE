@@ -1,5 +1,6 @@
 import { TECH_BY_ID, TECH_FIELD_IDS, type SpyMission, type TechField } from '../data'
 import { applyDp, declareWar, getLink } from './diplomacy'
+import { pickSabotageTarget, sabotageWeight, theftShift } from './loyalty'
 import { colonyAt, colonyRebelling, empireById, empireGross } from './query'
 import { fieldLevel } from './techEffects'
 import { Rng } from './rng'
@@ -78,13 +79,15 @@ function sabotageColony(state: GameState, spyOwnerId: string, colonyStar: string
   const colony = colonyAt(state, colonyStar)
   const spyOwner = empireById(state, spyOwnerId)
   if (!colony || !spyOwner) return false
+  const scale = sabotageWeight(colony)
   const chances = Math.max(1, Math.ceil(fieldLevel(spyOwner, 'weapons') / 10))
   if (mode === 'bases') {
     if (colony.bases <= 0) return false
     let killed = 0
+    const chance = Math.min(1, 0.5 * scale)
     for (let s = 0; s < spies; s += 1) {
       for (let c = 0; c < chances; c += 1) {
-        if (colony.bases > 0 && rng.chance(0.5)) {
+        if (colony.bases > 0 && rng.chance(chance)) {
           colony.bases -= 1
           killed += 1
         }
@@ -101,7 +104,8 @@ function sabotageColony(state: GameState, spyOwnerId: string, colonyStar: string
     let killed = 0
     for (let s = 0; s < spies; s += 1) {
       for (let c = 0; c < chances; c += 1) {
-        const n = Math.min(colony.factories, rng.int(1, 5))
+        if (scale < 1 && !rng.chance(scale)) continue
+        const n = Math.min(colony.factories, Math.max(1, Math.round(rng.int(1, 5) * scale)))
         colony.factories -= n
         killed += n
       }
@@ -114,7 +118,7 @@ function sabotageColony(state: GameState, spyOwnerId: string, colonyStar: string
   }
   let added = 0
   for (let s = 0; s < spies; s += 1) {
-    added += Math.max(1, Math.floor(colony.pop * (rng.int(2, 10) / 100)))
+    added += Math.max(1, Math.floor(colony.pop * (rng.int(2, 10) / 100) * scale))
   }
   colony.rebels = Math.min(colony.pop, colony.rebels + added)
   pushSpy(state, `Unrest spreads on ${colony.name}: ${colony.rebels} million in revolt.`, colony.starId, spyOwner.id)
@@ -162,6 +166,7 @@ function rollInfiltrate(state: GameState, victimId: string, spyOwnerId: string, 
   const techDiff = fieldLevel(spyOwner, 'computers') - fieldLevel(victim, 'computers')
   if (techDiff > 0) roll += techDiff
   if (spyOwner.raceId === 'nyxari') roll += 20
+  roll += theftShift(state, victimId)
   if (roll >= 100) return { ok: true, frame: true }
   if (roll >= 85) return { ok: true, frame: false }
   return { ok: false, frame: false }
@@ -219,7 +224,7 @@ export function resolveSpies(state: GameState, rng: Rng): void {
             state.pendingSabotage = { targetId: victim.id, spies: successes.length }
             missionOk = true
           } else {
-            const target = rng.pick(colonies)
+            const target = pickSabotageTarget(colonies, rng)
             const mode = target.bases > 0 && rng.chance(0.4) ? 'bases' : rng.chance(0.5) ? 'factories' : 'revolt'
             missionOk = sabotageColony(state, owner.id, target.starId, mode, successes.length, rng)
           }

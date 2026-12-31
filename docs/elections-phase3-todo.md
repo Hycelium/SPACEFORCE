@@ -44,7 +44,7 @@ The code, tests, help text and spec text are written. If `git log` has no "Phase
 
 ## Step (d): loyalty and spies
 
-### [ ] Piece 1: saboteurs and disloyal leaders (sim only)
+### [x] Piece 1: saboteurs and disloyal leaders (sim only)
 - Constants: `LOYALTY_SPY = { sabotageBonus, theftBonus }`, `LOYALTY_BANDS = { medium: 40, high: 70 }` (starting guesses).
 - New `src/sim/loyalty.ts`:
   - `loyaltyBand(loyalty: number): 'Low' | 'Medium' | 'High'`

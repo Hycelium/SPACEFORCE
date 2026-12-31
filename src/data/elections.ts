@@ -216,3 +216,11 @@ export const AI_CAPITAL = { reserve: 5, backBelowSupport: 60, gambleFrom: 8, gam
 
 /** Permanent output bonus a leader leaves when he retires at an election. */
 export const LEGACY = { perTerm: 0.03, minTerms: 2, leaderMax: 0.1, planetMax: 0.3 } as const
+
+/**
+ * How loyalty bends spies. `sabotageBonus` is the extra weight at loyalty 0 versus 50.
+ * `theftBonus` is the infiltrate-roll shift at loyalty 0 versus 50. Both are 0 at 50.
+ */
+export const LOYALTY_SPY = { sabotageBonus: 0.8, theftBonus: 4 } as const
+/** Loyalty below `medium` is Low, below `high` is Medium, otherwise High. */
+export const LOYALTY_BANDS = { medium: 40, high: 70 } as const
