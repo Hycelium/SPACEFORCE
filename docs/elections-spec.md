@@ -173,7 +173,18 @@ One click sends the ship with the existing `sendFleet` command.
 - [ ] One-click transports.
 - [x] Auto-scouting (`src/sim/scouts.ts`).
 - [ ] Home Council events for colonize / explore / war / research direction.
-- [ ] Later: population moves, ground invasions, military fleet management.
+- [x] Military fleet management (`src/sim/warRoom.ts`, Fleets tab).
+- [ ] Later: population moves, ground invasions.
+
+Fleet roster decisions (approved Dec 30):
+- Idle means in orbit with no destination and at least one ship.
+- Default sort is idle first, then location name.
+- Batch send uses `sendFleet` for idle fleets and `redirectFleet` for fleets already in flight.
+  Fleets that cannot reach stay selected and are named.
+- Split peels ships into a new idle fleet at the same star. If neither group is sent, Next Turn
+  merges them again.
+- Merge joins only idle fleets at the same star.
+- Troop transports appear in the list and can be recalled in flight.
 
 Colony Targets decisions (approved Dec 30):
 - Every unscouted system in range gets a card, even an empty one, because hiding the empty ones would
@@ -280,6 +291,7 @@ empires follow the same rules.
 - Existing presets stay. Colonizer stays home-only. Each race has at least four unique platforms.
 - Situational platforms fire on war, threat, plague, game stage by turn (early &lt; 50, mid 50–99, late 100+),
   low trust, high unrest, council vote soon, or world maturity (pop 60).
+- A planet is threatened only by fleets that empire can see, so a hidden fleet never puts a war card on the ballot.
 - Religious Fanatics reuse Overrule's `directRule` slider path, keep a 1.5x promise, pay double capital if kept,
   and do not add Overrule's per-turn unrest.
 

@@ -34,6 +34,7 @@ import {
   colonyRebelling,
   powerMeter,
   colonyTargets,
+  warRoomAlert,
   createGame,
   empireById,
   empireGross,
@@ -522,6 +523,7 @@ export default function App() {
 
   const warRoom = colonyTargets(state)
   const shipsToSend = warRoom.targets.some((target) => target.incoming === null) ? warRoom.idleShips : 0
+  const warAlert = warRoomAlert(state)
 
   const closeSidebar = () => {
     playSfx('click')
@@ -644,6 +646,7 @@ export default function App() {
           <button key={id} className="btn bar" onClick={() => { playSfx('click'); setOverlay(id) }}>
             {label}
             {id === 'war' && shipsToSend > 0 ? <span className="bar-badge" aria-label={`${shipsToSend} idle colony ships`}>{shipsToSend}</span> : null}
+            {id === 'war' && shipsToSend === 0 && warAlert ? <span className="bar-badge" aria-label="War Room needs attention">!</span> : null}
           </button>
         ))}
         <button

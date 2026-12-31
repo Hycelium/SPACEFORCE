@@ -504,6 +504,8 @@ export type Command =
   | { type: 'sendFleet'; fleetId: string; destStarId: string; ships: Record<string, number> }
   | { type: 'recallFleet'; fleetId: string }
   | { type: 'redirectFleet'; fleetId: string; destStarId: string }
+  | { type: 'splitFleet'; fleetId: string; ships: Record<string, number> }
+  | { type: 'mergeFleets'; fleetIds: string[] }
   | { type: 'setAutoScout'; fleetId: string; designId: string; index: number; on: boolean }
   | { type: 'setAutoScoutAll'; on: boolean }
   | { type: 'colonize'; accept: boolean; name?: string }

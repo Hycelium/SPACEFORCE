@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ENVIRONMENT_DEFS } from '../data'
-import { colonyAt, colonyTargets, playerEmpire, scoutReports, starById, visibleColonyOwner, type ColonyTarget, type Command, type GameState } from '../sim'
+import { colonyAt, colonyTargets, fleetRoster, playerEmpire, scoutReports, starById, visibleColonyOwner, type ColonyTarget, type Command, type GameState } from '../sim'
 import { playSfx } from '../audio/sfx'
 import { planetMapUrl } from '../render/planetMesh'
+import { FleetRoster } from './FleetRoster'
 import { ScoutList } from './ScoutList'
 import { sortTargets, TARGET_SORTS, type TargetSort } from './targetSort'
 
@@ -50,8 +51,10 @@ export function WarRoom({ state, dispatch, onClose }: {
   onClose: () => void
 }) {
   const [sort, setSort] = useState<TargetSort>('maxPop')
+  const [tab, setTab] = useState<'targets' | 'fleets'>('targets')
   const { idleShips, targets } = colonyTargets(state)
   const scouts = scoutReports(state)
+  const roster = fleetRoster(state)
   const player = playerEmpire(state)
   const showOnMap = (starId: string) => {
     playSfx('click')
@@ -65,40 +68,50 @@ export function WarRoom({ state, dispatch, onClose }: {
           <h2>War Room</h2>
           <button className="btn" onClick={onClose}>OK</button>
         </header>
-        {targets.length ? (
-          <section aria-label="Colony Targets">
-            <div className="target-bar">
-              <h3>Colony Targets</h3>
-              <span className="muted">{idleShips} idle colony ship{idleShips === 1 ? '' : 's'}</span>
-              <span className="target-sorts" role="group" aria-label="Sort cards by">
-                {TARGET_SORTS.map(({ id, label }) => (
-                  <button key={id} className={`btn ${sort === id ? 'primary' : ''}`} aria-pressed={sort === id} onClick={() => { playSfx('click'); setSort(id) }}>{label}</button>
-                ))}
-              </span>
-            </div>
-            <div className="target-grid">
-              {sortTargets(targets, sort).map((target) => (
-                <TargetCard
-                  key={target.starId}
-                  target={target}
-                  ship={player.designs.find((design) => design.id === target.designId)?.name ?? 'Colony Ship'}
-                  from={(visibleColonyOwner(state, player, target.fromStarId) ? colonyAt(state, target.fromStarId)?.name : null) ?? starById(state, target.fromStarId)!.name}
-                  onSend={() => {
-                    playSfx('launch')
-                    dispatch({ type: 'sendFleet', fleetId: target.fleetId, destStarId: target.starId, ships: { [target.designId]: 1 } })
-                  }}
-                  onMap={() => showOnMap(target.starId)}
-                />
-              ))}
-            </div>
-          </section>
-        ) : idleShips ? (
-          <p className="muted">Your idle colony ships have no planet to settle in range. Better fuel or planetology opens more.</p>
-        ) : null}
-        {scouts.length ? <ScoutList state={state} scouts={scouts} dispatch={dispatch} onMap={showOnMap} /> : null}
-        {!targets.length && !idleShips && !scouts.length ? (
-          <p className="muted" data-testid="war-room-empty">Nothing needs you here. Idle colony ships and scouts show up in this room.</p>
-        ) : null}
+        <div className="war-tabs" role="tablist" aria-label="War Room tools">
+          <button className={`btn ${tab === 'targets' ? 'primary' : ''}`} role="tab" aria-selected={tab === 'targets'} data-testid="war-tab-targets" onClick={() => { playSfx('click'); setTab('targets') }}>Targets</button>
+          <button className={`btn ${tab === 'fleets' ? 'primary' : ''}`} role="tab" aria-selected={tab === 'fleets'} data-testid="war-tab-fleets" onClick={() => { playSfx('click'); setTab('fleets') }}>Fleets</button>
+        </div>
+        {tab === 'targets' ? (
+          <>
+            {targets.length ? (
+              <section aria-label="Colony Targets">
+                <div className="target-bar">
+                  <h3>Colony Targets</h3>
+                  <span className="muted">{idleShips} idle colony ship{idleShips === 1 ? '' : 's'}</span>
+                  <span className="target-sorts" role="group" aria-label="Sort cards by">
+                    {TARGET_SORTS.map(({ id, label }) => (
+                      <button key={id} className={`btn ${sort === id ? 'primary' : ''}`} aria-pressed={sort === id} onClick={() => { playSfx('click'); setSort(id) }}>{label}</button>
+                    ))}
+                  </span>
+                </div>
+                <div className="target-grid">
+                  {sortTargets(targets, sort).map((target) => (
+                    <TargetCard
+                      key={target.starId}
+                      target={target}
+                      ship={player.designs.find((design) => design.id === target.designId)?.name ?? 'Colony Ship'}
+                      from={(visibleColonyOwner(state, player, target.fromStarId) ? colonyAt(state, target.fromStarId)?.name : null) ?? starById(state, target.fromStarId)!.name}
+                      onSend={() => {
+                        playSfx('launch')
+                        dispatch({ type: 'sendFleet', fleetId: target.fleetId, destStarId: target.starId, ships: { [target.designId]: 1 } })
+                      }}
+                      onMap={() => showOnMap(target.starId)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : idleShips ? (
+              <p className="muted">Your idle colony ships have no planet to settle in range. Better fuel or planetology opens more.</p>
+            ) : null}
+            {scouts.length ? <ScoutList state={state} scouts={scouts} dispatch={dispatch} onMap={showOnMap} /> : null}
+            {!targets.length && !idleShips && !scouts.length ? (
+              <p className="muted" data-testid="war-room-empty">Nothing needs you here. Idle colony ships and scouts show up in this room.</p>
+            ) : null}
+          </>
+        ) : (
+          <FleetRoster state={state} rows={roster} dispatch={dispatch} onMap={showOnMap} />
+        )}
       </div>
     </div>
   )

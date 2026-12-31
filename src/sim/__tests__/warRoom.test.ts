@@ -5,12 +5,16 @@ import {
   colonyTargets,
   dist,
   explored,
+  fleetDestinations,
+  fleetRoster,
   playerEmpire,
   turnBlocker,
+  warRoomAlert,
   type ColonyTarget,
   type GameState,
   type Star,
 } from '../index'
+import { sortFleets } from '../../ui/fleetSort'
 import { sortTargets, TARGET_SORTS } from '../../ui/targetSort'
 import { addDesign, addFleet, place, warGame } from './helpers'
 
@@ -136,5 +140,80 @@ describe('War Room: Colony Targets', () => {
     expect(order('type')).toEqual([near.id, big.id, unknown.id])
     expect(order('distance')).toEqual([near.id, big.id, unknown.id])
     expect(order('eta')).toEqual([near.id, big.id, unknown.id])
+  })
+})
+
+describe('War Room: Fleets', () => {
+  it('lists player fleets with mix, idle flag, destination and ETA', () => {
+    const { state, home, others } = warGame()
+    const star = place(state, others[0]!, 2)
+    addFleet(state, home, { fighter: 2, scout: 1 }, 'fleet-idle')
+    const flying = addFleet(state, home, { fighter: 1 }, 'fleet-fly')
+    flying.starId = null
+    flying.destStarId = star.id
+    flying.fromStarId = home.id
+    flying.remaining = 2
+    const rows = fleetRoster(state)
+    expect(rows).toHaveLength(2)
+    expect(rows.find((row) => row.fleetId === 'fleet-idle')).toMatchObject({ idle: true, dest: null, eta: null, size: 3 })
+    expect(rows.find((row) => row.fleetId === 'fleet-fly')).toMatchObject({ idle: false, dest: star.name, eta: 2 })
+    expect(rows.find((row) => row.fleetId === 'fleet-idle')?.mix).toMatch(/Fighter|fighter/)
+  })
+
+  it('never lists a rival fleet', () => {
+    const { state, home } = warGame()
+    const rival = state.empires.find((empire) => !empire.isPlayer)!
+    addFleet(state, home, { fighter: 1 }, 'fleet-mine')
+    addFleet(state, home, { fighter: 4 }, 'fleet-rival', rival.id)
+    expect(fleetRoster(state).map((row) => row.fleetId)).toEqual(['fleet-mine'])
+  })
+
+  it('sorts idle fleets first, then by the chosen field', () => {
+    const { state, home, others } = warGame()
+    const near = place(state, others[0]!, 2)
+    addFleet(state, home, { fighter: 1 }, 'fleet-idle')
+    const flying = addFleet(state, near, { fighter: 3 }, 'fleet-fly')
+    flying.starId = null
+    flying.destStarId = home.id
+    flying.fromStarId = near.id
+    flying.remaining = 1
+    const rows = fleetRoster(state)
+    expect(sortFleets(rows, 'idle').map((row) => row.fleetId)).toEqual(['fleet-idle', 'fleet-fly'])
+    expect(sortFleets(rows, 'size').map((row) => row.fleetId)[0]).toBe('fleet-fly')
+  })
+
+  it('sends every selected fleet that can reach and names the rest', () => {
+    const { state, home, others } = warGame()
+    const near = place(state, others[0]!, 2)
+    const far = place(state, others[1]!, 40)
+    addFleet(state, home, { fighter: 2 }, 'fleet-a')
+    addFleet(state, home, { scout: 1 }, 'fleet-b')
+    expect(fleetDestinations(state, ['fleet-a', 'fleet-b']).some((star) => star.starId === near.id)).toBe(true)
+    expect(canReach(state, state.fleets.find((fleet) => fleet.id === 'fleet-a')!, far)).toBe(false)
+    let next = applyCommand(state, { type: 'sendFleet', fleetId: 'fleet-a', destStarId: near.id, ships: { fighter: 2 } })
+    next = applyCommand(next, { type: 'sendFleet', fleetId: 'fleet-b', destStarId: near.id, ships: { scout: 1 } })
+    expect(next.fleets.filter((fleet) => fleet.destStarId === near.id)).toHaveLength(2)
+  })
+
+  it('splits a fleet and merges idle fleets at the same star', () => {
+    const { state, home } = warGame()
+    addFleet(state, home, { fighter: 3 }, 'fleet-home')
+    const split = applyCommand(state, { type: 'splitFleet', fleetId: 'fleet-home', ships: { fighter: 1 } })
+    expect(split.fleets.filter((fleet) => fleet.ownerId === split.playerId && fleet.starId === home.id)).toHaveLength(2)
+    expect(split.fleets.find((fleet) => fleet.id === 'fleet-home')?.ships.fighter).toBe(2)
+    const ids = split.fleets.filter((fleet) => fleet.ownerId === split.playerId).map((fleet) => fleet.id)
+    const merged = applyCommand(split, { type: 'mergeFleets', fleetIds: ids })
+    expect(merged.fleets.filter((fleet) => fleet.ownerId === merged.playerId && fleet.starId === home.id)).toHaveLength(1)
+    expect(merged.fleets.find((fleet) => fleet.starId === home.id)?.ships.fighter).toBe(3)
+  })
+
+  it('does not change the game or hold up Next Turn', () => {
+    const { state, home } = warGame()
+    addFleet(state, home, { fighter: 1 })
+    const copy = structuredClone(state)
+    expect(fleetRoster(state)).toHaveLength(1)
+    expect(warRoomAlert(state)).toBe(true)
+    expect(state).toEqual(copy)
+    expect(turnBlocker(state)).toBeNull()
   })
 })

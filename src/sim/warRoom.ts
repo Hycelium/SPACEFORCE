@@ -1,19 +1,24 @@
 import type { EnvironmentId } from '../data'
 import {
   canReach,
+  colonyAt,
   colonyReach,
+  colonyRebelling,
   dist,
   explored,
   isColonyShip,
+  isScoutShip,
   playerEmpire,
   settlerAboard,
   shipCanSettle,
+  shipCount,
   starById,
   travelEta,
+  troopCount,
   visibleColonyOwner,
   visibleFleets,
 } from './query'
-import type { Fleet, GameState, Star } from './types'
+import type { Empire, Fleet, GameState, Star } from './types'
 
 export type ColonyTarget = {
   starId: string
@@ -84,4 +89,81 @@ export function colonyTargets(state: GameState): ColonyTargets {
     idleShips: idle.reduce((sum, ship) => sum + ship.count, 0),
     targets: state.stars.map(targetAt).filter((target) => target !== null),
   }
+}
+
+export type FleetRosterRow = {
+  fleetId: string
+  idle: boolean
+  location: string
+  dest: string | null
+  destStarId: string | null
+  eta: number | null
+  mix: string
+  size: number
+  transport: boolean
+  war: boolean
+  starId: string | null
+  ships: Record<string, number>
+}
+
+function starLabel(state: GameState, player: Empire, starId: string | null): string {
+  if (!starId) return 'In flight'
+  if (!explored(player, starId)) return 'Unexplored star'
+  const colony = colonyAt(state, starId)
+  return (colony?.ownerId === player.id ? colony.name : null) ?? starById(state, starId)?.name ?? 'Unknown star'
+}
+
+function shipMix(player: Empire, fleet: Fleet): string {
+  return Object.entries(fleet.ships)
+    .filter(([, count]) => count > 0)
+    .map(([designId, count]) => `${count} ${designId === 'transport' ? 'Transport' : (player.designs.find((design) => design.id === designId)?.name ?? designId)}`)
+    .join(', ')
+}
+
+function warFleet(player: Empire, fleet: Fleet): boolean {
+  if (troopCount(fleet) > 0) return true
+  return Object.entries(fleet.ships).some(([designId, count]) => count > 0 && !isColonyShip(player, designId) && !isScoutShip(player, designId))
+}
+
+/** Every player fleet the War Room can list. Hidden enemy fleets never appear. */
+export function fleetRoster(state: GameState): FleetRosterRow[] {
+  const player = playerEmpire(state)
+  return state.fleets
+    .filter((fleet) => fleet.ownerId === player.id && shipCount(fleet) > 0)
+    .map((fleet) => ({
+      fleetId: fleet.id,
+      idle: Boolean(fleet.starId && !fleet.destStarId),
+      location: fleet.starId ? starLabel(state, player, fleet.starId) : `${starLabel(state, player, fleet.fromStarId)} → ${starLabel(state, player, fleet.destStarId)}`,
+      dest: fleet.destStarId ? starLabel(state, player, fleet.destStarId) : null,
+      destStarId: fleet.destStarId,
+      eta: fleet.destStarId ? fleet.remaining : null,
+      mix: shipMix(player, fleet),
+      size: shipCount(fleet),
+      transport: troopCount(fleet) > 0 && Object.entries(fleet.ships).every(([designId, count]) => designId === 'transport' || count <= 0),
+      war: warFleet(player, fleet),
+      starId: fleet.starId,
+      ships: { ...fleet.ships },
+    }))
+}
+
+/** Stars at least one selected fleet can reach. Unexplored stars stay unnamed. */
+export function fleetDestinations(state: GameState, fleetIds: string[]): { starId: string; name: string }[] {
+  const player = playerEmpire(state)
+  const fleets = fleetIds
+    .map((id) => state.fleets.find((fleet) => fleet.id === id && fleet.ownerId === player.id))
+    .filter((fleet): fleet is Fleet => Boolean(fleet))
+  return state.stars
+    .filter((star) => fleets.some((fleet) => {
+      const fromId = fleet.starId ?? fleet.fromStarId
+      if (!fromId || fromId === star.id) return false
+      return canReach(state, { ...fleet, starId: fromId, destStarId: null }, star)
+    }))
+    .map((star) => ({ starId: star.id, name: starLabel(state, player, star.id) }))
+}
+
+/** True when the War Room badge should mark a revolt, a warning, or an idle war fleet. */
+export function warRoomAlert(state: GameState): boolean {
+  const player = playerEmpire(state)
+  if (state.colonies.some((colony) => colony.ownerId === player.id && (colonyRebelling(colony) || colony.rebellionIn !== null))) return true
+  return fleetRoster(state).some((row) => row.idle && row.war)
 }

@@ -1,6 +1,6 @@
 import { generateGame } from './galaxy'
 import { autoReserveEco, rebalanceSliders } from './colony'
-import { launchTransports, recallFleet, redirectFleet, sendByHand } from './fleet'
+import { launchTransports, mergePlayerFleets, recallFleet, redirectFleet, sendByHand, splitPlayerFleet } from './fleet'
 import { setAutoScout, setAutoScoutAll } from './scouts'
 import { acceptColonize, cloneState, endTurn, resumeAfterUi, resumeTurn, sanitizeLoadedGame } from './turn'
 import {
@@ -121,6 +121,12 @@ export function applyCommand(state: GameState, command: Command): GameState {
       return next
     case 'redirectFleet':
       redirectFleet(next, command.fleetId, command.destStarId)
+      return next
+    case 'splitFleet':
+      splitPlayerFleet(next, next.playerId, command.fleetId, command.ships)
+      return next
+    case 'mergeFleets':
+      mergePlayerFleets(next, next.playerId, command.fleetIds)
       return next
     case 'sendTransports': {
       launchTransports(next, next.playerId, command.fromStarId, command.toStarId, command.pop)

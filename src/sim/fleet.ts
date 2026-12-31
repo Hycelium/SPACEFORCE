@@ -94,6 +94,31 @@ export function sendByHand(state: GameState, fleetId: string, destStarId: string
   delete orderFleet(state, fleetId, destStarId, ships)?.autoScouts
 }
 
+/** Peel ships into a new idle fleet at the same star. Next Turn merges them again unless one group leaves. */
+export function splitPlayerFleet(state: GameState, ownerId: string, fleetId: string, ships: Record<string, number>): boolean {
+  const fleet = state.fleets.find((item) => item.id === fleetId)
+  if (!fleet || fleet.ownerId !== ownerId || !fleet.starId || fleet.destStarId) return false
+  const moving = splitFleet(state, fleet, ships)
+  return moving !== fleet
+}
+
+/** Combine idle fleets of one owner at the same star. */
+export function mergePlayerFleets(state: GameState, ownerId: string, fleetIds: string[]): boolean {
+  const unique = [...new Set(fleetIds)]
+  const fleets = unique.map((id) => state.fleets.find((item) => item.id === id)).filter((item): item is Fleet => Boolean(item))
+  if (fleets.length < 2 || fleets.length !== unique.length) return false
+  if (fleets.some((fleet) => fleet.ownerId !== ownerId || !fleet.starId || fleet.destStarId)) return false
+  const starId = fleets[0]!.starId
+  if (fleets.some((fleet) => fleet.starId !== starId)) return false
+  const keep = fleets[0]!
+  for (const fleet of fleets.slice(1)) {
+    for (const designId of Object.keys(fleet.ships)) addShips(keep, designId, autoFlags(fleet, designId))
+  }
+  const drop = new Set(fleets.slice(1).map((fleet) => fleet.id))
+  state.fleets = state.fleets.filter((fleet) => !drop.has(fleet.id))
+  return true
+}
+
 export function recallFleet(state: GameState, fleetId: string): boolean {
   const fleet = state.fleets.find((item) => item.id === fleetId)
   if (!fleet || !fleet.destStarId || !fleet.fromStarId) return false

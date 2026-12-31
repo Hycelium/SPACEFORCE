@@ -584,6 +584,25 @@ button { cursor: pointer; }
 .target-unscouted { color: var(--accent); }
 .target-rival { color: var(--bad); }
 .target-actions { display: grid; gap: 0.25rem; margin-top: auto; }
+.war-tabs { display: flex; gap: 0.3rem; margin: 0.35rem 0; }
+.fleet-roster { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.fleet-roster-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1.4fr) minmax(5rem, 1fr) minmax(5rem, 1fr) 4.2rem 3.4rem auto auto;
+  gap: 0.3rem;
+  align-items: center;
+  padding: 0.2rem 0.3rem;
+  background: #0c1424;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.78rem;
+}
+.fleet-roster-row.idle { border-color: var(--accent); }
+.fleet-roster-row label { display: flex; gap: 0.35rem; align-items: center; min-width: 0; }
+.fleet-roster-row b { overflow-wrap: anywhere; }
+.fleet-idle { color: var(--accent); font-weight: 700; }
+.fleet-orders, .fleet-split { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.45rem; }
+.fleet-orders select, .fleet-split input { min-height: 28px; }
 .scout-all { margin-left: auto; }
 .scout-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
 .scout-row {
@@ -1332,6 +1351,9 @@ button { cursor: pointer; }
   .target-actions { gap: 0.12rem; }
   .target-sorts .btn, .target-card .btn, .scout-row .btn, .scout-all.btn { min-height: 28px; }
   .scout-row { grid-template-columns: 5rem 7rem minmax(0, 1fr) 3.4rem 5rem; gap: 0.3rem; padding: 0.12rem 0.3rem; font-size: 0.72rem; }
+  .war-tabs .btn, .fleet-orders .btn, .fleet-split .btn, .fleet-roster-row .btn { min-height: 28px; }
+  .fleet-roster-row { grid-template-columns: minmax(6rem, 1.3fr) minmax(4rem, 1fr) 3.6rem 3rem auto; font-size: 0.66rem; }
+  .fleet-roster-row span:nth-child(3) { display: none; }
 }
 
 .colony-landing {
