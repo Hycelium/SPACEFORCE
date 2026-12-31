@@ -404,6 +404,15 @@ button { cursor: pointer; }
 .leader-card-head b, .leader-card-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .platform-chip { font-style: normal; font-weight: 700; margin-right: 0.4rem; }
 .leader-goal { margin: 0; font-size: 0.78rem; line-height: 1.25; }
+.leader-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 0.5rem; }
+.leader-meter { display: grid; gap: 0.1rem; font-size: 0.76rem; }
+.leader-meter span { display: flex; justify-content: space-between; }
+.leader-meter i { display: block; height: 6px; border-radius: 3px; background: #070b14; overflow: hidden; }
+.leader-meter u { display: block; height: 100%; border-radius: 3px; transition: width 0.4s ease; }
+.leader-meter.power u { background: linear-gradient(90deg, #b87a1e, #ffd76a); }
+.leader-meter.unrest u { background: linear-gradient(90deg, #7d4a4a, #ff6b6b); }
+.leader-meter.unrest.hot b { color: var(--bad); }
+.revolt-warning { grid-column: 1 / -1; margin: 0; color: var(--bad); font-weight: 700; font-size: 0.82rem; }
 .alloc-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) 36px 58px; gap: 0.35rem; align-items: center; font-size: 0.82rem; }
 .alloc-row b { text-align: right; font-weight: 600; }
 .alloc-row em { font-style: normal; font-size: 0.75rem; text-align: right; white-space: nowrap; color: var(--muted); }
@@ -416,6 +425,23 @@ button { cursor: pointer; }
 .election-outgoing { margin: 0; font-size: 0.84rem; }
 .election-outgoing.kept { color: var(--good); }
 .election-outgoing.broken { color: var(--bad); }
+.reelect-strip {
+  display: grid;
+  grid-template-columns: 44px minmax(8rem, auto) minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--platform);
+  border-radius: 8px;
+  background: #0b1222;
+  font-size: 0.8rem;
+}
+.reelect-strip img { width: 44px; height: 48px; object-fit: cover; object-position: 50% 22%; border-radius: 6px; }
+.reelect-id { display: grid; }
+.reelect-id span { color: var(--platform); }
+.reelect-facts { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; }
+.reelect-strip .good { color: var(--good); }
+.reelect-strip .bad { color: var(--bad); }
 .candidate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
 .candidate-card {
   display: flex;
@@ -1259,12 +1285,20 @@ button { cursor: pointer; }
   .leader-card-head > div { font-size: 0.62rem; line-height: 1.15; }
   .leader-card-head b { font-size: 0.72rem; }
   .leader-goal { font-size: 0.62rem; line-height: 1.15; }
+  .leader-meters { gap: 0.06rem 0.4rem; }
+  .leader-meter { font-size: 0.62rem; gap: 0.02rem; }
+  .leader-meter i { height: 4px; }
+  .revolt-warning { font-size: 0.66rem; }
   .alloc-row { grid-template-columns: 26px minmax(0, 1fr) 30px 50px; gap: 0.2rem; font-size: 0.66rem; }
   .alloc-row em { font-size: 0.62rem; }
   .alloc-bar { height: 6px; }
   .modal.election-modal { width: calc(100% - 0.4rem); gap: 0.18rem; }
   .election-modal h2 { font-size: 0.88rem; }
   .election-facts, .election-outgoing { font-size: 0.68rem; }
+  .reelect-strip { grid-template-columns: 26px minmax(6rem, auto) minmax(0, 1fr) auto; gap: 0.3rem; padding: 0.12rem 0.25rem; font-size: 0.62rem; line-height: 1.15; }
+  .reelect-strip img { width: 26px; height: 28px; }
+  .reelect-facts { gap: 0 0.6rem; }
+  .reelect-strip .btn { min-height: 28px; }
   .candidate-grid { gap: 0.25rem; }
   .candidate-card { gap: 0.14rem; padding: 0.22rem; font-size: 0.66rem; line-height: 1.2; }
   .candidate-thumb { height: 78px; }

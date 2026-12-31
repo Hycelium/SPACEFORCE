@@ -241,7 +241,7 @@ for (let turn = 0; turn < 100; turn += 1) {
 }
 assert(soak.turn === 101, '100 turns advanced')
 assert(soak.colonies.some((colony) => colony.ownerId !== soak.playerId) || soak.winnerId, 'campaign still resolved')
-assert(soak.version === 4, 'save schema is v4')
+assert(soak.version === 5, 'save schema is v5')
 assert(soak.stars.some((star) => star.name === 'Aethelgard'), 'ancient homeworld is placed')
 
 const soakSeeds = [11, 42, 99, 1234, 7777]

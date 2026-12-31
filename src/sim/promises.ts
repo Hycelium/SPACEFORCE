@@ -2,7 +2,7 @@ import { PLATFORM_BY_ID, PROMISE_SHARE, type GoalKind } from '../data'
 import { resolveColony } from './colony'
 import { applyPlatform, termLength, type Plan } from './platforms'
 import { empireById, starById } from './query'
-import type { Colony, GameState, LeaderGoal } from './types'
+import type { Colony, GameState, Leader, LeaderGoal } from './types'
 
 /** How far a colony has come on a goal. Ships and research count from the start of the term. */
 export function goalProgress(colony: Colony, goal: LeaderGoal): number {
@@ -21,9 +21,13 @@ export function goalText(goal: LeaderGoal): string {
   return `Finish ${goal.target} RP of research`
 }
 
+type Track = Pick<Leader, 'quality' | 'terms'>
+/** New candidates are forecast as ordinary leaders, so a promise never gives an outlier away. */
+const UNKNOWN: Track = { quality: 1, terms: 1 }
+
 /** Runs the real colony rules for one term on a private copy, so promises account for cleanup, upkeep and growth. */
-function forecastTerm(state: GameState, colony: Colony, plan: Plan): Colony {
-  const leader = { ...plan, shipsBuilt: 0, researchDone: 0 } as Colony['leader']
+function forecastTerm(state: GameState, colony: Colony, plan: Plan, record: Track): Colony {
+  const leader = { ...plan, ...record, shipsBuilt: 0, researchDone: 0 } as Colony['leader']
   const copy: Colony = { ...colony, leader, sliders: { ...colony.sliders }, locks: { ...colony.locks }, plague: 0, relocStarId: null }
   const world: GameState = {
     ...state,
@@ -46,10 +50,10 @@ export function promiseShare(support: number): number {
 }
 
 /** A platform with nothing left to grow, such as a full planet, promises research instead. */
-export function makeGoal(state: GameState, colony: Colony, plan: Plan, support: number): LeaderGoal | null {
+export function makeGoal(state: GameState, colony: Colony, plan: Plan, support: number, record = UNKNOWN): LeaderGoal | null {
   const kind = PLATFORM_BY_ID[plan.platform].goal
   if (!kind || !empireById(state, colony.ownerId) || !starById(state, colony.starId)?.planet) return null
-  const after = forecastTerm(state, colony, plan)
+  const after = forecastTerm(state, colony, plan, record)
   const start = { ...colony, leader: null }
   const share = promiseShare(support)
   const reach = (goal: GoalKind) => {

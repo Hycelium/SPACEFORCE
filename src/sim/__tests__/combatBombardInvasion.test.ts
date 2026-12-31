@@ -270,7 +270,7 @@ describe('save compatibility', () => {
     const state = game(29)
     const loaded = deserializeGame(serializeGame(state))
     expect(loaded).toBeTruthy()
-    expect(loaded?.version).toBe(4)
+    expect(loaded?.version).toBe(5)
     expect(loaded?.bombardReport ?? null).toBeNull()
     const next = applyCommand(loaded!, { type: 'endTurn' })
     expect(next.turn).toBeGreaterThanOrEqual(loaded!.turn)

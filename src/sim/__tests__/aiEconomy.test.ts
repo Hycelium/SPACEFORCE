@@ -78,7 +78,7 @@ describe('AI parity part 2 economy and leaders', () => {
       delete empire.aiDesignCountdown
     }
     const loaded = deserializeGame(JSON.stringify(raw))
-    expect(loaded?.version).toBe(4)
+    expect(loaded?.version).toBe(5)
     expect(loaded?.empires.every((empire) => (empire.aiDesignCountdown ?? 0) > 0)).toBe(true)
   })
 

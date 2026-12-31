@@ -20,7 +20,7 @@ export function createLeaderlessGame(options: NewGameOptions): GameState {
   return withoutLeaders(createGame(options))
 }
 
-/** Answers everything that blocks Next Turn. Ballots go to the first candidate unless `vote` picks another. */
+/** Answers everything that blocks Next Turn. Ballots go to the first candidate unless `vote` picks another; 3 is the sitting leader. */
 export function clearBlocks(current: GameState, vote: (state: GameState) => number = () => 0): GameState {
   let next = current
   for (let guard = 0; guard < 60; guard += 1) {
@@ -41,7 +41,8 @@ export function clearBlocks(current: GameState, vote: (state: GameState) => numb
     else if (blocker === 'pendingCouncilVerdict') next = applyCommand(next, { type: 'councilVerdict', accept: false })
     else if (blocker === 'pendingElection') {
       const election = next.pendingElection!
-      next = applyCommand(next, { type: 'electCandidate', starId: election.starId, candidateId: election.candidates[vote(next)]!.id })
+      const field = [...election.candidates, election.incumbent]
+      next = applyCommand(next, { type: 'electCandidate', starId: election.starId, candidateId: field[vote(next)]!.id })
     } else break
   }
   return next

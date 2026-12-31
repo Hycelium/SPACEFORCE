@@ -161,3 +161,26 @@ export const QUALITY_CURVE = { min: 1, alpha: 2.2, max: 10 } as const
  * Computer empires usually reach 80-95% of the forecast, because their fleet upkeep keeps growing.
  */
 export const PROMISE_SHARE = { none: 1.2, full: 0.65 } as const
+
+/** Every leader adds this share of planet output per quality point above 1. */
+export const QUALITY_OUTPUT = 0.05
+/** Leaders of this quality or more are outliers: about 1 candidate in 21 on the curve above. */
+export const OUTLIER_QUALITY = 4
+/** An outlier's whole output multiplier grows by this factor each consecutive term. Rebellion is the real limit. */
+export const OUTLIER_GROWTH = 1.25
+
+/** Safety caps for game-breaking cases only. The election soak test logs any that are reached. */
+export const OUTPUT_CAP = 100
+export const DEFENSE_CAP = 10
+
+export const UNREST_MAX = 100
+/** Unrest an outlier adds over his first extra term, and how much more each term after that adds. */
+export const UNREST_PER_EXTRA_TERM = { first: 15, step: 10 } as const
+/** Above `from`, each turn can start a revolt warning. The risk keeps rising with every extra term beyond `extraTerms`. */
+export const REVOLT_RISK = { from: 60, extraTerms: 3 } as const
+export const REVOLT_WARNING_TURNS = 3
+/** A new leader keeps this share of the planet's unrest. */
+export const UNREST_KEPT_BY_NEW_LEADER = 0.5
+
+/** Permanent output bonus a leader leaves when he retires at an election. */
+export const LEGACY = { perTerm: 0.03, minTerms: 2, leaderMax: 0.1, planetMax: 0.3 } as const

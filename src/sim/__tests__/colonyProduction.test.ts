@@ -96,7 +96,7 @@ describe('Colony defense, ecology, and slider production', () => {
   it('loads a save missing baseProgress as 0 and then carries leftover Def BC forward', () => {
     const state = freshGame(79)
     const raw = JSON.parse(serializeGame(state)) as { version: number; colonies: Array<Record<string, unknown>> }
-    expect(raw.version).toBe(4)
+    expect(raw.version).toBe(5)
     for (const colony of raw.colonies) delete colony.baseProgress
     const loaded = deserializeGame(JSON.stringify(raw))
     expect(loaded).toBeTruthy()

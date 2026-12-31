@@ -195,7 +195,7 @@ Auto-scouting rules (Dec 30):
 ### Phase 3: fun layer
 Built in this order, one commit each. Work stops after (c) for a playtest.
 - [x] 0. Groundwork: fair promises, revolt fix for odd populations, election soak test.
-- [ ] a. Outlier leaders, unrest, telegraphed rebellion, legacy bonus.
+- [x] a. Outlier leaders, unrest, telegraphed rebellion, legacy bonus.
 - [ ] b. Trust, failure penalties, double-edged candidates.
 - [ ] c. Political Capital, snap elections, rerolls, overrule.
 - [ ] d. Loyalty tied into espionage.
@@ -223,7 +223,10 @@ empires follow the same rules.
   stronger than 10x. The soak test logs any cap that is reached.
 - The sitting leader appears in a Re-elect strip above the three cards. Electing anyone else retires him.
 - Unrest runs 0-100 per planet and is visible. Keeping an outlier adds 15, then 25, then 35 per extra term. Above 60,
-  each turn has a growing chance of a 3-turn rebellion warning, so each extra term is a bigger gamble.
+  each turn has a growing chance of a 3-turn rebellion warning, so each extra term is a bigger gamble. Starting from
+  a calm planet the chance of a warning is 0% in terms 2 and 3, about 10% in term 4, 68% in term 5 and 81% in term 6.
+- A new leader halves the planet's unrest and calls off a brewing revolt.
+- Computer empires re-elect an outlier only while the coming term carries no revolt risk, then bank his legacy.
 - When the warning runs out the existing revolt system takes over: half the planet rebels and troops are needed.
   Only leader rebellions are warned. News events, spies and spreading revolts keep their Master of Orion rules.
 - On an empire's last loyal planet the leader is thrown out and his gains are lost, but there is no revolt.

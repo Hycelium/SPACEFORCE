@@ -1,6 +1,7 @@
 import { PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID } from '../data'
-import { goalProgress, goalText, SLIDER_IDS, type Colony, type GameState } from '../sim'
+import { goalProgress, goalText, isOutlier, SLIDER_IDS, type Colony, type GameState } from '../sim'
 import { previewColonyReadout } from './colonyPreview'
+import { LeaderMeters } from './LeaderMeters'
 import { publicUrl } from './publicUrl'
 import { SLIDER_LABEL } from './sliderLabel'
 
@@ -26,10 +27,19 @@ export function LeaderCard({ state, colony, budget }: { state: GameState; colony
               <span className="muted">{leader.title}</span>
               <span>
                 <i className="platform-chip" style={{ color: platform.color }}>{platform.name}</i>
-                <span data-testid="leader-vote">{voteText(state, colony)}</span>
+                <span data-testid="leader-vote">{leader.terms > 1 ? `Term ${leader.terms} · ` : ''}{voteText(state, colony)}</span>
               </span>
             </div>
           </div>
+          <LeaderMeters colony={colony} leader={leader} />
+          {isOutlier(leader) || colony.legacy > 0 ? (
+            <p className="leader-goal muted">
+              {[
+                isOutlier(leader) ? 'Outlier: output and unrest grow each term he stays' : '',
+                colony.legacy > 0 ? `Legacy +${Math.round(colony.legacy * 100)}% output` : '',
+              ].filter(Boolean).join(' · ')}
+            </p>
+          ) : null}
           {leader.goal ? (
             <p className="leader-goal">
               Promise: {goalText(leader.goal)} <b>({goalProgress(colony, leader.goal)}/{leader.goal.target})</b>

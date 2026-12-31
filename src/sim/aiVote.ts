@@ -55,13 +55,15 @@ export function aiPickCandidate(
   colony: Colony,
   candidates: Candidate[],
   allocationOf: (candidate: Candidate) => Record<SliderId, number>,
+  outputOf: (candidate: Candidate) => number = () => 1,
 ): Candidate {
   const needs = sliderNeeds(state, empire, colony)
   let best = candidates[0]!
   let bestScore = -Infinity
   for (const candidate of candidates) {
     const plan = allocationOf(candidate)
-    const score = plan.ship * needs.ship + plan.def * needs.def + plan.ind * needs.ind + plan.eco * needs.eco + plan.tech * needs.tech
+    const fit = plan.ship * needs.ship + plan.def * needs.def + plan.ind * needs.ind + plan.eco * needs.eco + plan.tech * needs.tech
+    const score = fit * outputOf(candidate)
     if (score > bestScore) {
       best = candidate
       bestScore = score

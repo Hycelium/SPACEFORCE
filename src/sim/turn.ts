@@ -18,6 +18,7 @@ import { transportsShotDown } from './transports'
 import { runAutoScouts } from './scouts'
 import { advanceEmpireResearch } from './research'
 import { Rng } from './rng'
+import { tickUnrest } from './unrest'
 import type { GameState } from './types'
 
 export function endTurn(state: GameState): GameState {
@@ -253,6 +254,7 @@ function finishTurn(state: GameState): GameState {
   tickGnn(state, rng)
   maybeDiplomaticNews(state, rng)
   spreadRebellion(state, rng)
+  tickUnrest(state, rng)
   state.rngState = rng.state
   state.turn += 1
   state.year += 1

@@ -7,12 +7,14 @@ export function PlanetPreview({
   colonized,
   shielded = false,
   seed = 7,
+  aura = 0,
   variant = 'thumb',
 }: {
   biome: EnvironmentId
   colonized: boolean
   shielded?: boolean
   seed?: number
+  aura?: number
   variant?: PlanetPreviewMode
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -41,8 +43,8 @@ export function PlanetPreview({
   }, [variant])
 
   useEffect(() => {
-    void viewRef.current?.setPlanet({ biome, colonized, shielded, seed, rings: variant !== 'thumb' })
-  }, [biome, colonized, shielded, seed, variant])
+    void viewRef.current?.setPlanet({ biome, colonized, shielded, seed, rings: variant !== 'thumb', aura })
+  }, [biome, colonized, shielded, seed, aura, variant])
 
   const className = variant === 'hero' ? 'planet-hero-canvas' : variant === 'showcase' ? 'planet-showcase-canvas' : 'planet-preview'
   const testId = variant === 'hero' ? 'planet-hero-canvas' : variant === 'showcase' ? 'planet-showcase-canvas' : 'planet-preview'

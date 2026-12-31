@@ -14,6 +14,7 @@ import {
 } from '../data'
 import type { Colony, Empire, Fleet, GameState, SliderId, Star } from './types'
 import { computerStats, shieldStats } from './design'
+import { defenseShare, planetPower } from './leaderPower'
 import { armorId, battleComputer, bestMissileId, cloneCost, ecoPerBc, ecmLevel, factoryCostOf, fieldLevel, fuelOf, hostileEnv, roboticControlsOf, shieldClass, warpOf, wasteRateOf } from './techEffects'
 
 export function dist(a: { x: number; y: number }, b: { x: number; y: number }): number {
@@ -175,7 +176,7 @@ export function colonyGross(state: GameState, colony: Colony): number {
   const star = starById(state, colony.starId)
   if (!empire || !star) return 0
   const workers = Math.floor(colony.pop * workerProductivity(empire))
-  return workers + operatedFactories(colony, empire)
+  return (workers + operatedFactories(colony, empire)) * planetPower(colony).value
 }
 
 export function empireGross(state: GameState, empireId: string): number {
@@ -377,7 +378,7 @@ export function shipOutput(state: GameState, colony: Colony, production: number)
 export function defOutput(state: GameState, colony: Colony, production: number): number {
   const star = starById(state, colony.starId)
   if (!star?.planet) return 0
-  return sliderSpend(colony, 'def', production) * industryMultiplier(star.planet.special)
+  return sliderSpend(colony, 'def', production) * industryMultiplier(star.planet.special) * defenseShare(colony)
 }
 
 export function popPurchaseCost(empire?: Empire): number {

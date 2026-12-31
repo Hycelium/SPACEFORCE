@@ -19,6 +19,7 @@ import {
 import { electCandidate, migrateToElections } from './elections'
 import { finishSabotage, finishSteal, setSpyMission, setSpySpend, skipCovert } from './espionage'
 import { ackGnn } from './events'
+import { termLength } from './platforms'
 import { castPlayerVote, resolveCouncilVerdict } from './council'
 import { colonyAt, empireById } from './query'
 import { canFitDesign, quoteDesign } from './design'
@@ -359,7 +360,7 @@ export function deserializeGame(raw: string): GameState | null {
   try {
     const parsed = JSON.parse(raw) as GameState
     const savedVersion: number = parsed?.version
-    if ((savedVersion !== 3 && savedVersion !== 4) || !Array.isArray(parsed.stars) || !Array.isArray(parsed.empires)) return null
+    if (![3, 4, 5].includes(savedVersion) || !Array.isArray(parsed.stars) || !Array.isArray(parsed.empires)) return null
     parsed.settledStars ??= []
     parsed.techQueue ??= []
     parsed.pendingSalvage ??= null
@@ -389,6 +390,16 @@ export function deserializeGame(raw: string): GameState | null {
       colony.soilPaid ??= 0
       colony.relocStarId ??= null
       colony.reserve ??= 0
+      colony.unrest ??= 0
+      colony.rebellionIn ??= null
+      colony.legacy ??= 0
+      if (colony.leader) {
+        colony.leader.terms ??= 1
+        colony.leader.termTurns ??= termLength(colony.pop)
+      }
+    }
+    for (const election of [parsed.pendingElection, ...(parsed.electionQueue ?? [])]) {
+      if (election) election.incumbent ??= null
     }
     for (const empire of parsed.empires ?? []) {
       empire.intel ??= {}
@@ -410,8 +421,8 @@ export function deserializeGame(raw: string): GameState | null {
       const rng = new Rng(parsed.rngState)
       migrateToElections(parsed, rng)
       parsed.rngState = rng.state
-      parsed.version = 4
     }
+    parsed.version = 5
     const extra = parsed as GameState & Record<string, unknown>
     delete extra.zoom
     delete extra.camera

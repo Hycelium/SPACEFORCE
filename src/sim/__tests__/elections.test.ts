@@ -311,7 +311,7 @@ describe('computer empires and conquest', () => {
   })
 })
 
-describe('save v4', () => {
+describe('save migration', () => {
   function asV3(state: GameState): string {
     const raw = JSON.parse(serializeGame(state)) as Record<string, unknown> & { colonies: Record<string, unknown>[]; empires: Record<string, unknown>[] }
     raw.version = 3
@@ -332,7 +332,7 @@ describe('save v4', () => {
     const old = game(12, 2)
     old.turn = 60
     const loaded = deserializeGame(asV3(old))!
-    expect(loaded.version).toBe(4)
+    expect(loaded.version).toBe(5)
     expect(loaded.pendingElection).toBeNull()
     for (const colony of loaded.colonies) {
       expect(colony.leader?.platform).toBe('caretaker')
@@ -347,7 +347,7 @@ describe('save v4', () => {
   it('keeps an open ballot through a save and load, and rejects unknown versions', () => {
     const state = game(13)
     expect(deserializeGame(serializeGame(state))!.pendingElection).toEqual(state.pendingElection)
-    expect(deserializeGame(JSON.stringify({ ...state, version: 5 }))).toBeNull()
+    expect(deserializeGame(JSON.stringify({ ...state, version: 6 }))).toBeNull()
   })
 })
 

@@ -16,12 +16,14 @@ export function PlanetShowcase({
   starId,
   colonized,
   shielded,
+  aura = 0,
   readout,
   onOpen,
 }: {
   starId: string
   colonized: boolean
   shielded: boolean
+  aura?: number
   readout: PlanetShowcaseReadout
   onOpen?: () => void
 }) {
@@ -40,6 +42,7 @@ export function PlanetShowcase({
         colonized={colonized}
         shielded={shielded}
         seed={starSeed(starId)}
+        aura={aura}
         variant="showcase"
       />
       <div className="planet-showcase-readout">

@@ -32,6 +32,7 @@ import {
   colonyAt,
   colonyNet,
   colonyRebelling,
+  powerMeter,
   colonyTargets,
   createGame,
   empireById,
@@ -1037,6 +1038,7 @@ function ColonyPanel({
           starId={star.id}
           colonized
           shielded={colony.planetShield > 0}
+          aura={colony.leader ? powerMeter(colony.leader) : 0}
           onOpen={onPlanet}
           readout={{
             environment: star.planet.environment,

@@ -11,6 +11,8 @@ export type PlanetPreviewSpec = {
   shielded?: boolean
   seed?: number
   rings?: boolean
+  /** Strength of the leader's glow, 0 to 1. */
+  aura?: number
 }
 
 export type PlanetPreviewHandle = {
@@ -222,6 +224,7 @@ export function createPlanetPreview(canvas: HTMLCanvasElement, mode: boolean | P
         shielded: Boolean(spec.shielded),
         seed: spec.seed ?? 7,
         rings: spec.rings ?? scenic,
+        aura: spec.aura ?? 0,
       })
       if (!alive || id !== token) {
         disposeObject3D(next)

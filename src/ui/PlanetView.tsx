@@ -9,6 +9,7 @@ import {
   fleetsAt,
   maxFactories,
   playerEmpire,
+  powerMeter,
   productionBudget,
   shipCount,
   starById,
@@ -93,6 +94,7 @@ export function PlanetView({
             colonized={Boolean(ownerId)}
             shielded={Boolean(owned && colony && colony.planetShield > 0)}
             seed={starSeed(star.id)}
+            aura={owned && colony?.leader ? powerMeter(colony.leader) : 0}
             variant="hero"
           />
           <div className="planet-view-badges">

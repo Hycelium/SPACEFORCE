@@ -8,6 +8,8 @@ export type PlanetMeshOptions = {
   seed?: number
   colonized?: boolean
   shielded?: boolean
+  /** Strength of the leader's glow, 0 to 1. */
+  aura?: number
 }
 
 const textureCache = new Map<string, Promise<THREE.Texture | null>>()
@@ -105,6 +107,47 @@ function atmosphereMaterial(color: string) {
   })
 }
 
+/** A golden halo that is brightest at the planet's edge and fades outward. Strength is 0 to 1. */
+function auraMesh(radius: number, strength: number): THREE.Mesh {
+  const size = 1.18 + 0.34 * strength
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.BackSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uColor: { value: new THREE.Color('#ffae3a').lerp(new THREE.Color('#fff0c0'), strength) },
+      uStrength: { value: strength },
+      uLimb: { value: Math.sqrt(1 - 1 / (size * size)) },
+      uTime: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vView;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vView = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vNormal;
+      varying vec3 vView;
+      uniform vec3 uColor;
+      uniform float uStrength;
+      uniform float uLimb;
+      uniform float uTime;
+      void main() {
+        float depth = clamp(abs(dot(vNormal, vView)) / uLimb, 0.0, 1.0);
+        float pulse = 1.0 + 0.14 * uStrength * sin(uTime * 2.2);
+        gl_FragColor = vec4(uColor, pow(depth, 2.4) * (0.2 + 0.8 * uStrength) * pulse);
+      }
+    `,
+  })
+  return new THREE.Mesh(new THREE.SphereGeometry(radius * size, 48, 32), material)
+}
+
 function surfaceTune(biome: EnvironmentId) {
   if (biome === 'ocean') return { roughness: 0.28, metalness: 0.22, bump: 0.045 }
   if (biome === 'terran' || biome === 'jungle') return { roughness: 0.46, metalness: 0.08, bump: 0.07 }
@@ -173,6 +216,9 @@ export async function createAaaPlanetMesh(opts: PlanetMeshOptions): Promise<THRE
   const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.085, 32, 24), atmosphereMaterial(def.atmosphere))
   group.add(atmosphere)
 
+  const aura = opts.aura && opts.aura > 0 ? auraMesh(radius, Math.min(1, opts.aura)) : null
+  if (aura) group.add(aura)
+
   let shield: THREE.Group | null = null
   if (shielded) {
     shield = new THREE.Group()
@@ -212,6 +258,7 @@ export async function createAaaPlanetMesh(opts: PlanetMeshOptions): Promise<THRE
   group.userData.body = body
   group.userData.clouds = clouds
   group.userData.shield = shield
+  group.userData.aura = aura
   group.userData.shieldFlash = 0
   return group
 }
@@ -224,6 +271,8 @@ export function tickAaaPlanet(group: THREE.Group, dt: number) {
   if (body) body.rotation.y += dt * 0.12
   if (clouds) clouds.rotation.y += dt * 0.19
   if (ring) ring.rotation.z += dt * 0.04
+  const aura = group.userData.aura as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null | undefined
+  if (aura) aura.material.uniforms.uTime!.value += dt
   if (shield) {
     const dome = shield.userData.dome as THREE.Mesh | undefined
     const mat = dome?.material as THREE.MeshBasicMaterial | undefined

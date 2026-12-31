@@ -349,6 +349,9 @@ export function foundColony(state: Pick<GameState, 'stars' | 'colonies'>, starId
     lastGrowth: 0,
     justColonized: true,
     rebels: 0,
+    unrest: 0,
+    rebellionIn: null,
+    legacy: 0,
     plague: 0,
   }
   state.colonies.push(colony)

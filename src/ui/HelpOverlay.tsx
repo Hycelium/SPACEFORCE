@@ -12,6 +12,7 @@ const HELP: Record<string, { title: string; lines: string[] }> = {
     lines: [
       'Click a star to inspect it. View or the planet preview opens Planet View. Friendly colonies show their leader, plus Build, TRANS, RELOC, and RESERVE.',
       'Each colony elects a leader whose platform sets its spending. Pick one of three candidates; Next Turn waits for your vote. Bigger colonies vote more often.',
+      'Re-elect keeps the sitting leader. A rare outlier adds more output every term he stays, but unrest climbs with it. Above 60 unrest the planet can revolt, with 3 turns of warning. Retire a leader after two or more terms and he leaves a permanent output bonus.',
       'Planets lists your colonies. Click a row or View to open Planet View. Map jumps to that star. ‹ › cycle colonies.',
       'Select orbiting ships to open Fleet Deployment. Green lines are in range. Recall or redirect fleets in transit.',
       'Enter or Space advances Next Turn when no modal is open.',

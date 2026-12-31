@@ -2,16 +2,21 @@ import { PLATFORM_BY_ID, speciesPortrait, TRAIT_BY_ID, type TraitDef } from '../
 import {
   colonyAt,
   goalText,
+  leaderPower,
+  legacyFor,
   plannedAllocation,
+  reelectionOutlook,
   SLIDER_IDS,
   starById,
   termLength,
   type Candidate,
+  type Colony,
   type Command,
   type GameState,
   type SliderId,
 } from '../sim'
 import { playSfx } from '../audio/sfx'
+import { timesText, turnsText } from './electionText'
 import { publicUrl } from './publicUrl'
 import { SLIDER_LABEL } from './sliderLabel'
 
@@ -54,12 +59,44 @@ function CandidateCard({ candidate, index, onElect }: { candidate: Candidate; in
   )
 }
 
+/** The sitting leader's offer: what one more term would bring, and what he leaves behind if he goes. */
+function ReelectStrip({ colony, incumbent, onElect }: { colony: Colony; incumbent: Candidate; onElect: () => void }) {
+  const leader = colony.leader
+  if (!leader) return null
+  const outlook = reelectionOutlook(colony)
+  const legacy = Math.round(legacyFor(leader.terms) * 100)
+  const risk = Math.round(outlook.risk * 100)
+  return (
+    <section className="reelect-strip" data-testid="reelect-strip" style={{ ['--platform' as string]: PLATFORM_BY_ID[incumbent.platform].color }}>
+      <img src={publicUrl(speciesPortrait(incumbent.face))} alt="" />
+      <div className="reelect-id">
+        <b>{incumbent.name}</b>
+        <span>{PLATFORM_BY_ID[incumbent.platform].name}, {leader.terms === 1 ? '1 term' : `${leader.terms} terms`} served</span>
+      </div>
+      <div className="reelect-facts">
+        <span>Power <b className="good">{timesText(leaderPower(leader))} → {timesText(leaderPower({ quality: leader.quality, terms: leader.terms + 1 }))}</b></span>
+        <span>Unrest <b className={outlook.risk > 0 ? 'bad' : undefined}>{Math.round(colony.unrest)} → {Math.round(outlook.unrest)}</b></span>
+        {colony.rebellionIn !== null
+          ? <span className="bad">Revolt in {turnsText(colony.rebellionIn)} if he stays</span>
+          : <span>Revolt risk <b className={risk > 0 ? 'bad' : undefined}>{risk}%</b></span>}
+        {incumbent.goal ? <span>Promise: {goalText(incumbent.goal)}</span> : null}
+        <span>{legacy > 0 ? `Retiring leaves +${legacy}% output` : 'No legacy until he serves 2 terms'}</span>
+      </div>
+      <button className="btn primary" data-testid="reelect" onClick={onElect}>Re-elect</button>
+    </section>
+  )
+}
+
 /** The ballot. Like the Galactic Council vote, it has no close button: Next Turn waits for an answer. */
 export function ElectionModal({ state, dispatch }: { state: GameState; dispatch: (command: Command) => void }) {
   const election = state.pendingElection!
   const colony = colonyAt(state, election.starId)
   const star = starById(state, election.starId)
   const waiting = state.electionQueue.length
+  const elect = (candidate: Candidate) => {
+    playSfx('click')
+    dispatch({ type: 'electCandidate', starId: election.starId, candidateId: candidate.id })
+  }
   return (
     <div className="modal-back" data-testid="election-modal">
       <div className="modal election-modal" role="dialog" aria-label={`Election on ${colony?.name ?? 'colony'}`}>
@@ -77,16 +114,14 @@ export function ElectionModal({ state, dispatch }: { state: GameState; dispatch:
             {election.outgoing.name} {election.outgoing.kept ? 'kept' : 'broke'} a promise: {election.outgoing.goal}.
           </p>
         ) : null}
+        {colony && election.incumbent ? <ReelectStrip colony={colony} incumbent={election.incumbent} onElect={() => elect(election.incumbent!)} /> : null}
         <div className="candidate-grid">
           {election.candidates.map((candidate, index) => (
             <CandidateCard
               key={candidate.id}
               candidate={candidate}
               index={index}
-              onElect={() => {
-                playSfx('click')
-                dispatch({ type: 'electCandidate', starId: election.starId, candidateId: candidate.id })
-              }}
+              onElect={() => elect(candidate)}
             />
           ))}
         </div>

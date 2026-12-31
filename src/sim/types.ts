@@ -57,9 +57,11 @@ export type Candidate = {
   face: RaceId
   platform: PlatformId
   traits: TraitId[]
-  /** Support, loyalty, and quality are rolled and saved now, but nothing reads them until Phase 3. */
+  /** Higher support means an easier promise. */
   support: number
+  /** Rolled and saved now; espionage reads it from Phase 3 step (d). */
   loyalty: number
+  /** Hidden on the ballot. Drives the leader's output bonus. */
   quality: number
   goal: LeaderGoal | null
 }
@@ -67,12 +69,18 @@ export type Candidate = {
 export type Leader = Candidate & {
   shipsBuilt: number
   researchDone: number
+  /** Consecutive terms served, counting this one. */
+  terms: number
+  /** Length of the current term. */
+  termTurns: number
 }
 
 export type Election = {
   starId: string
   home: boolean
   candidates: Candidate[]
+  /** The sitting leader standing for another term. Null after a caretaker. */
+  incumbent: Candidate | null
   outgoing: { name: string; goal: string; kept: boolean } | null
 }
 
@@ -114,6 +122,12 @@ export type Colony = {
   lastGrowth: number
   justColonized: boolean
   rebels: number
+  /** 0-100. Above 60 a revolt warning can start. */
+  unrest: number
+  /** Turns until the planet revolts against its leader. Null when no revolt is brewing. */
+  rebellionIn: number | null
+  /** Permanent output bonus left by retired leaders: 0.06 is +6%. */
+  legacy: number
   plague: number
 }
 
@@ -398,7 +412,7 @@ export type SabotagePick = {
 export type VictoryKind = 'diplomatic' | 'conquest' | 'defeat' | 'councilLoss'
 
 export type GameState = {
-  version: 4
+  version: 5
   seed: number
   rngState: number
   turn: number

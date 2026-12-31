@@ -39,7 +39,7 @@ describe('MOO1 starting technologies', () => {
     }
     const loaded = deserializeGame(serializeGame(state))
     expect(loaded).toBeTruthy()
-    expect(loaded!.version).toBe(4)
+    expect(loaded!.version).toBe(5)
     for (const empire of loaded!.empires) {
       expect(empire.tech.known).toContain('reserve')
       expect(empire.tech.known).toContain('scanner')

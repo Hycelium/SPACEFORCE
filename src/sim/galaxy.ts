@@ -314,7 +314,7 @@ export function generateGame(options: NewGameOptions): GameState {
 
   const playerHome = homes[0]
   const state: GameState = {
-    version: 4,
+    version: 5,
     seed,
     rngState: rng.state,
     turn: 1,
